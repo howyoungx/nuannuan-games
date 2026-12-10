@@ -3,44 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#ffe4e1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="暖暖小游戏">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#ffe3e6">
+<link rel="apple-touch-icon" href="icon.png">
 <title>🍵 接住暖暖</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+  }
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
-    background: #fff4ec;
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    overflow: hidden; overscroll-behavior: none;
+    background: #ffe3e6;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
     color: #8a5a5a;
-    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
     touch-action: none;
   }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  @media (hover: hover) and (pointer: fine) { #game { cursor: none; } }
+  #safeProbe {
+    position: fixed; top: var(--sat); bottom: var(--sab); left: var(--sal); right: var(--sar);
+    visibility: hidden; pointer-events: none; z-index: -1;
+  }
+
+  /* ---------- 顶部栏：返回 / 暖暖值 / 静音 ---------- */
   .hud-top {
     position: fixed; top: 0; left: 0; right: 0;
-    padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 0;
+    padding: calc(var(--sat) + 8px) calc(var(--sar) + 12px) 0 calc(var(--sal) + 12px);
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     pointer-events: none; z-index: 11;
   }
   .pill {
-    pointer-events: auto;
-    background: rgba(255,255,255,0.82);
+    pointer-events: auto; touch-action: manipulation;
+    min-height: 44px; min-width: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.9);
     border-radius: 999px;
     box-shadow: 0 4px 14px rgba(232,140,140,0.22);
-    padding: 8px 14px; font-size: 15px; font-weight: 600;
-    color: #d0727f; text-decoration: none; border: none; cursor: pointer;
-    transition: transform .15s ease;
+    padding: 0 16px; font-size: 16px; font-weight: 700; font-family: inherit;
+    color: #c0566a; text-decoration: none; border: none; cursor: pointer;
+    transition: transform .12s ease, background-color .12s;
     white-space: nowrap;
   }
-  .pill:active { transform: scale(0.92); }
-  #mute { width: 42px; height: 42px; padding: 0; font-size: 20px; display: flex; align-items: center; justify-content: center; }
-  .thermo-wrap { flex: 1; max-width: 340px; display: flex; align-items: center; gap: 6px; pointer-events: none; }
+  .pill:active, .pill.pressed { transform: scale(0.9); background: #ffe0e6; }
+  #mute { width: 44px; height: 44px; padding: 0; font-size: 21px; }
+  .thermo-wrap { flex: 1; max-width: 360px; display: flex; align-items: center; gap: 6px; pointer-events: none; min-width: 0; }
   .thermo-icon { font-size: 22px; animation: bob 2.4s ease-in-out infinite; }
   .thermo {
-    flex: 1; height: 20px; border-radius: 999px; background: rgba(255,255,255,0.85);
+    flex: 1; height: 26px; border-radius: 999px; background: rgba(255,255,255,0.9);
     box-shadow: inset 0 2px 4px rgba(220,150,150,0.25), 0 3px 10px rgba(232,140,140,0.2);
-    overflow: hidden; position: relative; border: 2px solid #fff;
+    overflow: hidden; position: relative; border: 2px solid #fff; min-width: 0;
   }
   .thermo-fill {
     position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
@@ -48,82 +73,130 @@
     background: linear-gradient(90deg, #ffd3a5, #ffab91, #ff8a9a);
     transition: width .45s cubic-bezier(.34,1.56,.64,1);
   }
-  .thermo-fill::after {
-    content: ""; position: absolute; left: 6px; right: 6px; top: 3px; height: 4px;
-    border-radius: 999px; background: rgba(255,255,255,0.55);
+  .thermo-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; color: #8e3247; letter-spacing: .5px; white-space: nowrap;
+    text-shadow: 0 0 3px rgba(255,255,255,0.95), 0 1px 0 rgba(255,255,255,0.8);
   }
-  @media (max-width: 340px) { .pill { padding: 8px 10px; font-size: 14px; } .chip { font-size: 12px; padding: 4px 9px; } }
-  .thermo-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #b85c6a; letter-spacing: 1px; }
-  .thermo.cold { animation: shake .35s ease; }
-  .thermo.near { box-shadow: inset 0 2px 4px rgba(220,150,150,0.25), 0 0 14px rgba(255,160,120,0.75); animation: glow 1.2s ease-in-out infinite; }
-  .thermo.near.cold { animation: shake .35s ease; }
+  .thermo.near { box-shadow: inset 0 2px 4px rgba(220,150,150,0.25), 0 0 14px rgba(255,160,120,0.75); }
+
+  /* ---------- 次级计数（不可点） ---------- */
   .hud-sub {
     position: fixed; left: 0; right: 0;
-    top: calc(env(safe-area-inset-top, 0px) + 60px);
+    top: calc(var(--sat) + 60px);
     display: flex; justify-content: center; gap: 8px; pointer-events: none; z-index: 5;
   }
   .chip {
-    background: rgba(255,255,255,0.7); border-radius: 999px; padding: 4px 12px;
-    font-size: 13px; font-weight: 700; color: #c7798a;
+    background: rgba(255,255,255,0.82); border-radius: 999px; padding: 4px 12px;
+    font-size: 14px; font-weight: 700; color: #a8566a; line-height: 1.4;
     box-shadow: 0 2px 8px rgba(232,140,140,0.15);
   }
-  #combo { transition: transform .2s; }
-  #combo.pop { animation: pop .35s ease; }
+  #combo.off { display: none; }
+
+  /* ---------- 开始弹层 ---------- */
   .overlay {
-    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
-    background: rgba(255, 228, 225, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-    transition: opacity .4s;
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center;
+    padding: calc(var(--sat) + 64px) calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px);
+    background: rgba(255, 228, 225, 0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    transition: opacity .4s, visibility 0s 0s;
   }
-  .overlay.hide { opacity: 0; pointer-events: none; }
+  .overlay.hide { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s, visibility 0s .4s; }
   .card {
-    background: #fffaf5; border-radius: 28px; padding: 28px 24px 24px; width: min(88vw, 360px);
+    background: #fffaf5; border-radius: 28px; padding: 24px 22px 22px; width: min(100%, 380px);
     text-align: center; box-shadow: 0 12px 40px rgba(232,140,140,0.3);
     animation: floatIn .6s cubic-bezier(.34,1.56,.64,1);
+    margin-bottom: 4vh;
   }
-  .card h1 { font-size: 26px; color: #e0788a; margin-bottom: 8px; }
-  .card .big { font-size: 54px; margin: 4px 0 10px; animation: bob 2s ease-in-out infinite; display: inline-block; }
-  .card p { font-size: 14.5px; line-height: 1.75; color: #a06a6a; margin-bottom: 6px; }
-  .card .items { font-size: 22px; margin: 8px 0; letter-spacing: 2px; }
-  .card .small { font-size: 12.5px; color: #c49a9a; }
+  .card .head { display: flex; flex-direction: column; align-items: center; }
+  .card h1 { font-size: 27px; color: #d9607a; margin-bottom: 8px; }
+  .card .big { font-size: 56px; line-height: 1.1; margin: 0 0 8px; animation: bob 2s ease-in-out infinite; display: inline-block; }
+  .card p { font-size: 15px; line-height: 1.65; color: #8f5a60; margin-bottom: 6px; }
+  .card .items { font-size: 24px; margin: 6px 0 8px; letter-spacing: 2px; }
+  .card .how {
+    display: inline-block; font-size: 14px; color: #9a5866; background: #fff0ef;
+    border-radius: 999px; padding: 6px 14px; margin-top: 4px; line-height: 1.5;
+  }
   .btn {
-    margin-top: 14px; border: none; cursor: pointer;
-    background: linear-gradient(135deg, #ffb3a7, #ff8fa3); color: #fff;
-    font-size: 18px; font-weight: 700; padding: 13px 38px; border-radius: 999px;
-    box-shadow: 0 6px 16px rgba(255,130,150,0.4);
+    display: block; width: 100%; min-height: 56px; margin-top: 16px; border: none; cursor: pointer;
+    touch-action: manipulation;
+    background: linear-gradient(135deg, #ffa99b, #ff7f98); color: #fff;
+    font-size: 20px; font-weight: 800; padding: 0 24px; border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(255,120,145,0.42);
     animation: breathe 2s ease-in-out infinite; font-family: inherit;
+    text-shadow: 0 1px 2px rgba(200,70,100,0.35);
   }
-  .btn:active { transform: scale(0.94); }
+  .btn:active, .btn.pressed { animation: none; transform: scale(0.95); filter: brightness(0.95); }
+
+  /* ---------- 鼓励横幅 / 小贴士 / 手势提示 ---------- */
   #banner {
-    position: fixed; left: 50%; top: max(32%, calc(env(safe-area-inset-top, 0px) + 200px)); transform: translate(-50%, -50%) scale(0.6);
+    position: fixed; left: 50%; top: max(calc(var(--sat) + 160px), 30%);
+    transform: translate(-50%, -50%) scale(0.6);
     z-index: 6; pointer-events: none; opacity: 0; text-align: center;
     transition: opacity .4s, transform .5s cubic-bezier(.34,1.56,.64,1);
-    background: rgba(255,250,245,0.92); border-radius: 26px; padding: 16px 26px;
-    box-shadow: 0 10px 30px rgba(255,140,120,0.35); width: max-content; max-width: 86vw;
+    background: rgba(255,250,245,0.94); border-radius: 26px; padding: 14px 24px;
+    box-shadow: 0 10px 30px rgba(255,140,120,0.35); width: max-content;
+    max-width: calc(100% - var(--sal) - var(--sar) - 32px);
   }
   #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  #banner .t1 { font-size: 24px; font-weight: 800; color: #ff8a65; }
-  #banner .t2 { font-size: 14.5px; color: #b86f7a; margin-top: 6px; }
+  #banner .t1 { font-size: 24px; font-weight: 800; color: #f07050; }
+  #banner .t2 { font-size: 15px; color: #9c5a66; margin-top: 6px; }
   #tip {
-    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 98px);
-    transform: translate(-50%, -12px); z-index: 6; pointer-events: none; opacity: 0;
-    background: rgba(255,255,255,0.88); border-radius: 999px; padding: 8px 16px;
-    font-size: 13px; color: #b07a6e; box-shadow: 0 4px 14px rgba(232,140,140,0.22);
-    transition: opacity .5s, transform .5s; max-width: min(92vw, 420px); text-align: center; line-height: 1.5;
+    position: fixed; left: 50%; bottom: calc(var(--sab) + 10px);
+    transform: translate(-50%, 12px); z-index: 6; pointer-events: none; opacity: 0;
+    background: rgba(255,255,255,0.92); border-radius: 999px; padding: 7px 16px;
+    font-size: 14px; color: #8f5a52; box-shadow: 0 4px 14px rgba(232,140,140,0.22);
+    transition: opacity .5s, transform .5s; text-align: center; line-height: 1.45;
+    width: max-content; max-width: calc(100% - var(--sal) - var(--sar) - 24px);
   }
   #tip.show { opacity: 1; transform: translate(-50%, 0); }
-  @keyframes glow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.08) saturate(1.2); } }
+  #hint {
+    position: fixed; left: 50%; top: max(calc(var(--sat) + 160px), 30%);
+    transform: translate(-50%, -50%); z-index: 7; pointer-events: none; opacity: 0;
+    background: rgba(255,250,245,0.95); border-radius: 24px; padding: 14px 22px 12px;
+    box-shadow: 0 10px 30px rgba(255,140,120,0.3); text-align: center;
+    transition: opacity .5s; width: max-content; max-width: calc(100% - var(--sal) - var(--sar) - 32px);
+  }
+  #hint.show { opacity: 1; }
+  #hint .h1 { font-size: 20px; font-weight: 800; color: #e0607c; }
+  #hint .h2 { font-size: 15px; color: #8f5a60; margin-top: 4px; }
+  #hint .hand { display: inline-block; font-size: 30px; margin-top: 4px; animation: swipe 1.4s ease-in-out infinite; }
+
+  /* ---------- 横屏 ---------- */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .overlay { align-items: center; padding-top: calc(var(--sat) + 58px); padding-bottom: calc(var(--sab) + 8px); }
+    .card {
+      width: min(100%, 640px); padding: 14px 20px 14px; margin-bottom: 0;
+      display: grid; grid-template-columns: 150px 1fr; column-gap: 16px; align-items: center; text-align: center;
+    }
+    .card .head { grid-row: 1 / span 2; }
+    .card .big { font-size: 50px; margin-bottom: 2px; }
+    .card h1 { font-size: 23px; margin-bottom: 0; }
+    .card p { line-height: 1.5; margin-bottom: 4px; }
+    .card .items { font-size: 22px; margin: 2px 0 4px; }
+    .card .btn { margin-top: 10px; min-height: 50px; }
+    .hud-sub { top: calc(var(--sat) + 58px); }
+    #banner, #hint { top: max(calc(var(--sat) + 150px), 36%); }
+  }
+  @media (max-width: 350px) { .pill { padding: 0 12px; font-size: 15px; } .thermo-text { font-size: 12px; letter-spacing: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .thermo-icon, .card .big, .btn, #hint .hand { animation: none !important; }
+    .card { animation-duration: .01s; }
+    #banner { transition: opacity .3s; }
+  }
+
   @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
-  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
-  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+  @keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  @keyframes swipe { 0%,100% { transform: translateX(-26px) rotate(-8deg); } 50% { transform: translateX(26px) rotate(8deg); } }
   @keyframes floatIn { from { transform: translateY(30px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="safeProbe"></div>
 
 <div class="hud-top">
-  <a class="pill" href="index.html">← 返回</a>
+  <a class="pill" href="index.html" id="backBtn">← 返回</a>
   <div class="thermo-wrap">
     <span class="thermo-icon">🌡️</span>
     <div class="thermo" id="thermo">
@@ -136,21 +209,26 @@
 <div class="hud-sub">
   <span class="chip" id="score">⭐ 0</span>
   <span class="chip" id="round">第 1 轮</span>
-  <span class="chip" id="combo">连击 0</span>
+  <span class="chip off" id="combo">🔥 连击 0</span>
 </div>
 
 <div id="banner"><div class="t1"></div><div class="t2"></div></div>
+<div id="hint"><div class="h1">🐱 一起接住暖暖吧～</div><div class="h2">手指在屏幕任意地方左右滑动</div><div class="hand">👆</div></div>
 <div id="tip"></div>
 
 <div class="overlay" id="start">
   <div class="card">
-    <div class="big">🐱</div>
-    <h1>接住暖暖</h1>
-    <p>小猫咪捧着小碗，帮你接住天上掉下来的温暖～</p>
-    <div class="items">☕🍫🔥🍠💖🧸</div>
-    <p>接住它们，让暖暖值满满！<br>遇到 🍦🧊🥤 也没关系，只是会有点凉凉～</p>
-    <p class="small">手指左右滑动 / 鼠标移动 / ← → 方向键</p>
-    <button class="btn" id="startBtn">开始暖暖 💕</button>
+    <div class="head">
+      <div class="big">🐱</div>
+      <h1>接住暖暖</h1>
+    </div>
+    <div class="body">
+      <p>帮小猫用小碗接住天上掉下来的温暖～</p>
+      <div class="items">☕🍫🔥🍠💖🧸</div>
+      <p>攒满暖暖值！遇到 🍦🧊🥤 也没关系，只是有点凉凉～</p>
+      <div class="how">👆 屏幕任意地方左右滑动，小猫就会跟着走</div>
+      <button class="btn" id="startBtn">开始暖暖 💕</button>
+    </div>
   </div>
 </div>
 
@@ -161,27 +239,76 @@
   // ---------- 基础 ----------
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
+  const probe = document.getElementById('safeProbe');
   let W = 0, H = 0, DPR = 1;
   let unit = 50;
+  const SA = { t: 0, b: 0, l: 0, r: 0 };   // 安全区（像素，由探针元素读取）
+  let G = null;                             // 缓存的几何/渐变/字体
+  const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let reduceMotion = !!(reduceMQ && reduceMQ.matches);
+  if (reduceMQ && reduceMQ.addEventListener) reduceMQ.addEventListener('change', e => { reduceMotion = e.matches; });
+
+  const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  const MAX_PARTICLES = 220;
+
+  function readSafeArea() {
+    const r = probe.getBoundingClientRect();
+    SA.t = Math.max(0, r.top);
+    SA.l = Math.max(0, r.left);
+    SA.r = Math.max(0, W - r.right);
+    SA.b = Math.max(0, H - r.bottom);
+  }
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 3);
-    W = window.innerWidth; H = window.innerHeight;
+    const vv = window.visualViewport;
+    W = Math.round(window.innerWidth || (vv && vv.width) || 400);
+    H = Math.round(window.innerHeight || (vv && vv.height) || 800);
+    const newDPR = Math.min(window.devicePixelRatio || 1, 2);
+    if (newDPR !== DPR) spriteCache.clear();
+    DPR = newDPR;
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     canvas.style.width = W + 'px';
     canvas.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    readSafeArea();
     unit = Math.max(34, Math.min(60, Math.min(W, H) * 0.085));
-    cat.x = Math.max(catHalf(), Math.min(W - catHalf(), cat.x || W / 2));
-    cat.tx = Math.max(catHalf(), Math.min(W - catHalf(), cat.tx || W / 2));
-    for (const it of items) it.baseX = clamp(it.baseX, it.size * 0.8, Math.max(it.size * 0.8, W - it.size * 0.8));
+    buildGeom();
+    cat.x = clamp(cat.x || W / 2, catMin(), catMax());
+    cat.tx = clamp(cat.tx || W / 2, catMin(), catMax());
+    for (const it of items) it.baseX = clamp(it.baseX, spawnMin(it.size), spawnMax(it.size));
     initBokeh();
   }
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---------- emoji 精灵缓存（避免每帧 fillText emoji） ----------
+  const spriteCache = new Map();
+  function sprite(e, px) {
+    px = Math.max(8, Math.round(px / 2) * 2);
+    const key = e + '|' + px;
+    let c = spriteCache.get(key);
+    if (!c) {
+      const s = Math.ceil(px * 1.35);
+      c = document.createElement('canvas');
+      c.width = c.height = Math.ceil(s * DPR);
+      const g = c.getContext('2d');
+      g.scale(DPR, DPR);
+      g.font = px + 'px ' + EMOJI_FONT;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(e, s / 2, s / 2 + px * 0.04);
+      c._s = s;
+      if (spriteCache.size > 300) spriteCache.clear();
+      spriteCache.set(key, c);
+    }
+    return c;
+  }
+  function drawEmoji(e, px, x, y) {
+    const c = sprite(e, px);
+    ctx.drawImage(c, x - c._s / 2, y - c._s / 2, c._s, c._s);
+  }
 
   // ---------- 数据 ----------
   const WARM = [
@@ -216,7 +343,7 @@
     '💡 累了就躺一会儿，不用勉强自己',
     '💡 穿暖和一点，脚也要暖暖的',
     '💡 深呼吸，慢慢吐气～放松一下',
-    '💡 这几天少吃生冷的东西会更舒服哦',
+    '💡 这几天少吃生冷的会更舒服哦',
     '💡 如果疼得厉害，记得找医生帮忙哦',
     '💡 给自己一点甜甜的奖励吧 🍬'
   ];
@@ -224,24 +351,51 @@
 
   // ---------- 状态 ----------
   const cat = { x: 0, tx: 0, vx: 0, shiver: 0, happy: 0, yum: 0, bounce: 0, blink: 0, blinkT: 2 };
-  let items = [], floats = [], particles = [], bokeh = [];
+  let items = [], floats = [], particles = [], bokeh = [], ripples = [];
   let state = 'start'; // start | play | cozy
   let score = 0, combo = 0, roundNo = 1, warmth = 0;
   let spawnT = 0.6, cozyT = 0, tipT = 18, time = 0, coldStreak = 0;
   let keyL = false, keyR = false;
 
   function catHalf() { return Math.min(unit * 1.55, W / 2); }
-  function geom() {
+  function catMin() { return Math.min(W / 2, SA.l + catHalf()); }
+  function catMax() { return Math.max(W / 2, W - SA.r - catHalf()); }
+  function spawnMin(size) { return SA.l + size * 0.8; }
+  function spawnMax(size) { return Math.max(spawnMin(size), W - SA.r - size * 0.8); }
+
+  // 小猫站在 Home 条之上，再留出一条“软垫”给底部小贴士
+  function buildGeom() {
     const r = unit;
-    const baseY = H - Math.max(16, H * 0.035);
-    return { r, baseY, bowlY: baseY - r * 2.95, bowlHalf: r * 1.35 };
+    const reserve = Math.max(50, Math.min(64, H * 0.06));
+    const baseY = H - SA.b - reserve;
+    const bowlY = baseY - r * 2.95;
+    const depth = r * 0.62;
+    const bowlGrad = ctx.createLinearGradient(0, bowlY, 0, bowlY + depth);
+    bowlGrad.addColorStop(0, '#ffc2cf'); bowlGrad.addColorStop(1, '#ff9fb4');
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#ffe3e6');
+    bg.addColorStop(0.55, '#fff0e4');
+    bg.addColorStop(1, '#fff8ec');
+    const cozyGrad = ctx.createRadialGradient(W / 2, H * 0.75, 10, W / 2, H * 0.6, Math.max(W, H) * 0.9);
+    cozyGrad.addColorStop(0, 'rgba(255, 214, 140, 0.65)');
+    cozyGrad.addColorStop(0.5, 'rgba(255, 176, 150, 0.35)');
+    cozyGrad.addColorStop(1, 'rgba(255, 150, 170, 0.15)');
+    G = {
+      r, baseY, bowlY, bowlHalf: r * 1.35, depth, bowlGrad, bg, cozyGrad,
+      heartFont: 'bold ' + Math.round(r * 0.32) + 'px sans-serif',
+      floatFont: 'bold ' + Math.round(clamp(unit * 0.46, 17, 24)) + 'px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif'
+    };
   }
+  function geom() { return G; }
 
   // ---------- 音频 ----------
   let actx = null, master = null, muted = false;
   try { muted = localStorage.getItem('nuannuan-muted') === '1'; } catch (e) {}
   function initAudio() {
-    if (actx) { if (actx.state === 'suspended') actx.resume().catch(() => {}); return; }
+    if (actx) {
+      if (actx.state !== 'running') { try { actx.resume().catch(() => {}); } catch (e) {} }
+      return;
+    }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
@@ -249,10 +403,16 @@
       master = actx.createGain();
       master.gain.value = muted ? 0 : 0.22;
       master.connect(actx.destination);
+      if (actx.state !== 'running') actx.resume().catch(() => {});
     } catch (e) { actx = null; }
   }
+  // iOS 只把 touchend / click / pointerup 视为有效的音频解锁手势
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(t =>
+    document.addEventListener(t, initAudio, { capture: true, passive: true }));
+  function audioOK() { return actx && !muted && actx.state === 'running'; }
+
   function tone(freq, start, dur, type = 'sine', vol = 0.5, slideTo = null) {
-    if (!actx || muted) return;
+    if (!audioOK()) return;
     const t0 = actx.currentTime + start;
     const o = actx.createOscillator();
     const g = actx.createGain();
@@ -277,7 +437,7 @@
     tone(1318.5, 0.16, 0.35, 'triangle', 0.25);
   }
   function sfxCold() {
-    if (!actx || muted) return;
+    if (!audioOK()) return;
     const t0 = actx.currentTime;
     const o = actx.createOscillator(), g = actx.createGain();
     const lfo = actx.createOscillator(), lg = actx.createGain();
@@ -306,6 +466,7 @@
     tone(700, 0, 0.32, 'triangle', 0.22, 950);
     tone(950, 0.3, 0.25, 'triangle', 0.15, 620);
   }
+  function sfxTouch() { tone(rand(880, 990), 0, 0.09, 'sine', 0.12); }  // 轻轻“啵”一下的触摸反馈
 
   const muteBtn = document.getElementById('mute');
   muteBtn.addEventListener('click', e => {
@@ -316,9 +477,18 @@
     try { localStorage.setItem('nuannuan-muted', muted ? '1' : '0'); } catch (err) {}
     if (window.BGM) BGM.setMuted(muted);
     if (master && actx) master.gain.setTargetAtTime(muted ? 0 : 0.22, actx.currentTime, 0.05);
+    if (!muted) setTimeout(sfxTouch, 30);
   });
   muteBtn.addEventListener('pointerdown', e => e.stopPropagation());
   muteBtn.textContent = muted ? '🔇' : '🔊';
+
+  // 按钮按下即时反馈（iOS 上 :active 不总是及时）
+  document.querySelectorAll('.pill, .btn').forEach(el => {
+    const on = () => el.classList.add('pressed');
+    const off = () => el.classList.remove('pressed');
+    el.addEventListener('pointerdown', on);
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, off));
+  });
 
   // ---------- HUD ----------
   const elScore = document.getElementById('score');
@@ -328,20 +498,32 @@
   const elThermoText = document.getElementById('thermoText');
   const elThermo = document.getElementById('thermo');
   const elBanner = document.getElementById('banner');
+  const elBannerT1 = elBanner.querySelector('.t1');
+  const elBannerT2 = elBanner.querySelector('.t2');
   const elTip = document.getElementById('tip');
+  const elHint = document.getElementById('hint');
   let bannerTimer = null, tipTimer = null;
+  const hudCache = {};
+  function setText(el, key, v) { if (hudCache[key] !== v) { hudCache[key] = v; el.textContent = v; } }
 
   function updateHUD() {
-    elScore.textContent = '⭐ ' + score;
-    elRound.textContent = '第 ' + roundNo + ' 轮';
-    elCombo.textContent = combo >= 2 ? '🔥 连击 ' + combo : '连击 ' + combo;
-    elFill.style.width = warmth + '%';
-    elThermoText.textContent = '暖暖值 ' + Math.round(warmth) + '%';
+    setText(elScore, 's', '⭐ ' + score);
+    setText(elRound, 'r', '第 ' + roundNo + ' 轮');
+    setText(elCombo, 'c', '🔥 连击 ' + combo);
+    elCombo.classList.toggle('off', combo < 2);
+    const w = Math.round(warmth);
+    if (hudCache.w !== w) { hudCache.w = w; elFill.style.width = w + '%'; }
+    setText(elThermoText, 't', '暖暖值 ' + w + '%');
     elThermo.classList.toggle('near', warmth >= 80);
   }
+  function animateEl(el, frames, ms) {
+    if (reduceMotion || !el.animate) return;
+    try { el.animate(frames, { duration: ms, easing: 'ease' }); } catch (e) {}
+  }
   function showBanner(t1, t2, ms = 2200) {
-    elBanner.querySelector('.t1').textContent = t1;
-    elBanner.querySelector('.t2').textContent = t2;
+    hideHint();
+    elBannerT1.textContent = t1;
+    elBannerT2.textContent = t2;
     elBanner.classList.add('show');
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => elBanner.classList.remove('show'), ms);
@@ -352,39 +534,40 @@
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => elTip.classList.remove('show'), 5200);
   }
+  // 首次手势提示：几秒后或滑动一段距离后自动淡出
+  let hintOn = false, hintT = 0, hintMoved = 0;
+  function showHint() { hintOn = true; hintT = 0; hintMoved = 0; elHint.classList.add('show'); }
+  function hideHint() { if (!hintOn) return; hintOn = false; elHint.classList.remove('show'); }
 
   // ---------- 背景 ----------
   function initBokeh() {
     bokeh = [];
-    const n = Math.round(clamp(W * H / 26000, 10, 28));
+    const n = Math.round(clamp(W * H / 26000, 10, 24));
     for (let i = 0; i < n; i++) {
       bokeh.push({
         x: rand(0, W), y: rand(0, H), r: rand(8, 34),
         vy: rand(-8, -3), ph: rand(0, 6.28),
-        c: pick(['255,200,200', '255,220,180', '255,236,200', '255,190,210'])
+        c: 'rgb(' + pick(['255,200,200', '255,220,180', '255,236,200', '255,190,210']) + ')'
       });
     }
   }
   function drawBg(dt) {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#ffe3e6');
-    g.addColorStop(0.55, '#fff0e4');
-    g.addColorStop(1, '#fff8ec');
-    ctx.fillStyle = g;
+    ctx.fillStyle = G.bg;
     ctx.fillRect(0, 0, W, H);
     for (const b of bokeh) {
       b.y += b.vy * dt; b.ph += dt * 0.6;
       if (b.y < -40) { b.y = H + 40; b.x = rand(0, W); }
-      ctx.fillStyle = 'rgba(' + b.c + ',' + (0.28 + Math.sin(b.ph) * 0.1) + ')';
+      ctx.globalAlpha = 0.28 + Math.sin(b.ph) * 0.1;
+      ctx.fillStyle = b.c;
       ctx.beginPath();
       ctx.arc(b.x + Math.sin(b.ph) * 10, b.y, b.r, 0, Math.PI * 2);
       ctx.fill();
     }
-    // 地面软垫
-    const gy = H - Math.max(16, H * 0.035);
+    ctx.globalAlpha = 1;
+    // 地面软垫（小贴士就“坐”在这里）
     ctx.fillStyle = 'rgba(255, 205, 190, 0.45)';
     ctx.beginPath();
-    ctx.ellipse(W / 2, gy + 30, W * 0.75, 50, 0, 0, Math.PI * 2);
+    ctx.ellipse(W / 2, G.baseY + 34, W * 0.75, 52 + SA.b * 0.5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -392,7 +575,7 @@
   function drawCat() {
     const { r, baseY, bowlY, bowlHalf } = geom();
     let cx = cat.x;
-    if (cat.shiver > 0) cx += Math.sin(time * 70) * 3 * Math.min(1, cat.shiver * 2);
+    if (cat.shiver > 0) cx += Math.sin(time * 70) * (reduceMotion ? 0.8 : 3) * Math.min(1, cat.shiver * 2);
     const squash = 1 + Math.sin(cat.bounce * Math.PI) * 0.06 * (cat.bounce > 0 ? 1 : 0);
     const breathe = Math.sin(time * 2.2) * 0.015;
     const happy = cat.happy > 0 || cat.yum > 0;
@@ -485,6 +668,7 @@
     const ey = headY - r * 0.02;
     ctx.strokeStyle = '#5b3a3a'; ctx.fillStyle = '#5b3a3a';
     ctx.lineWidth = Math.max(2, r * 0.07);
+    const near = (!cold && !happy && !(cat.blink > 0)) ? nearestItem() : null;
     for (const s of [-1, 1]) {
       const ex = cx + s * r * 0.36;
       if (cold) {
@@ -500,7 +684,6 @@
       } else {
         // 眼睛看向最近的物品
         let lx = 0, ly = 0;
-        const near = nearestItem();
         if (near) {
           const a = Math.atan2(near.y - ey, near.x - ex);
           lx = Math.cos(a) * r * 0.035; ly = Math.sin(a) * r * 0.035;
@@ -549,26 +732,20 @@
 
     // 冷：小冰晶/汗滴
     if (cold) {
-      ctx.font = Math.round(r * 0.4) + 'px sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.globalAlpha = Math.min(1, cat.shiver * 2);
-      ctx.fillText('💦', cx + r * 1.05, headY - r * 0.6);
-      ctx.fillText('❄️', cx - r * 1.15, headY - r * 0.3 + Math.sin(time * 6) * 3);
+      drawEmoji('💦', r * 0.4, cx + r * 1.05, headY - r * 0.6);
+      drawEmoji('❄️', r * 0.4, cx - r * 1.15, headY - r * 0.3 + Math.sin(time * 6) * 3);
       ctx.globalAlpha = 1;
     }
     if (cat.happy > 0) {
-      ctx.font = Math.round(r * 0.42) + 'px sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('💕', cx + r * 1.15, headY - r * 0.7 + Math.sin(time * 4) * 4);
-      ctx.fillText('✨', cx - r * 1.2, headY - r * 0.5 + Math.cos(time * 4) * 4);
+      drawEmoji('💕', r * 0.42, cx + r * 1.15, headY - r * 0.7 + Math.sin(time * 4) * 4);
+      drawEmoji('✨', r * 0.42, cx - r * 1.2, headY - r * 0.5 + Math.cos(time * 4) * 4);
     }
     ctx.restore();
   }
   function drawBowl(cx, y, hw, r) {
-    const depth = r * 0.62;
-    const g = ctx.createLinearGradient(0, y, 0, y + depth);
-    g.addColorStop(0, '#ffc2cf'); g.addColorStop(1, '#ff9fb4');
-    ctx.fillStyle = g; ctx.strokeStyle = '#e07d93'; ctx.lineWidth = Math.max(2, r * 0.06);
+    const depth = G.depth;
+    ctx.fillStyle = G.bowlGrad; ctx.strokeStyle = '#e07d93'; ctx.lineWidth = Math.max(2, r * 0.06);
     ctx.beginPath();
     ctx.moveTo(cx - hw, y);
     ctx.bezierCurveTo(cx - hw, y + depth * 1.25, cx + hw, y + depth * 1.25, cx + hw, y);
@@ -580,7 +757,7 @@
     ctx.beginPath(); ctx.ellipse(cx, y + r * 0.02, hw * 0.86, r * 0.08, 0, 0, Math.PI * 2); ctx.fill();
     // 碗上的小爱心
     ctx.fillStyle = '#fff';
-    ctx.font = 'bold ' + Math.round(r * 0.32) + 'px sans-serif';
+    ctx.font = G.heartFont;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('♥', cx, y + depth * 0.5);
     // 爪爪
@@ -614,15 +791,16 @@
       e = def.e;
     }
     const size = unit * rand(0.85, 1.0);
-    const margin = size * 0.8;
+    const x = rand(spawnMin(size), spawnMax(size));
+    // 下落距离 = 顶部到碗；速度按“px/秒”计（与帧率无关）
+    const fallH = Math.max(200, G.bowlY);
     items.push({
       e, def, cold: isCold, size,
-      x: rand(margin, W - margin), baseX: 0,
-      y: -size, vy: H * rand(0.2, 0.27) * speedMul() * (isCold ? 1.05 : 1),
+      x, baseX: x,
+      y: -size, vy: fallH * rand(0.24, 0.32) * speedMul() * (isCold ? 1.05 : 1),
       rot: rand(-0.3, 0.3), vr: rand(-1, 1), sway: rand(0, 6.28), swayAmp: rand(4, 14),
       dead: false
     });
-    items[items.length - 1].baseX = items[items.length - 1].x;
   }
 
   function catchItem(it) {
@@ -631,39 +809,39 @@
     if (it.cold) {
       warmth = Math.max(0, warmth - 5);
       cat.shiver = 1.1; cat.happy = 0; cat.yum = 0;
-      addFloat(pick(COLD_WORDS), cat.x, bowlY - unit * 0.6, '#7fa7d9', 1.1);
+      addFloat(pick(COLD_WORDS), cat.x, bowlY - unit * 0.9, '#5d86bd', 1.05);
       for (let i = 0; i < 8; i++) addParticle(cat.x + rand(-unit, unit), bowlY, '❄️', true);
       sfxCold();
-      elThermo.classList.remove('cold'); void elThermo.offsetWidth; elThermo.classList.add('cold');
-      if (Math.random() < 0.5) setTimeout(() => state === 'play' && addFloat('没关系，下一个就是暖暖的～', W / 2, H * 0.4, '#d48a9a', 1), 600);
+      animateEl(elThermo, [{ transform: 'translateX(0)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(0)' }], 350);
+      if (Math.random() < 0.5) setTimeout(() => state === 'play' && addFloat('没关系，下一个就是暖暖的～', W / 2, G.bowlY * 0.55, '#c0607a', 0.95), 600);
     } else {
       combo++;
       const gain = 10 + Math.min(combo, 10) * 2;
       score += gain;
       warmth = Math.min(100, warmth + it.def.warm);
       cat.yum = 0.45; cat.bounce = 1;
-      addFloat('+' + gain, it.x, bowlY - unit * 0.4, '#ff8a80', 1);
-      if (Math.random() < 0.4) addFloat(pick(CATCH_WORDS[it.e]), cat.x, bowlY - unit * 1.2, '#e88aa0', 0.9);
-      else if (Math.random() < 0.35) addFloat(pick(PRAISE), cat.x, bowlY - unit * 1.2, '#e88aa0', 0.9);
+      addFloat('+' + gain, it.x, bowlY - unit * 0.5, '#f0645a', 1);
+      if (Math.random() < 0.4) addFloat(pick(CATCH_WORDS[it.e]), cat.x, bowlY - unit * 1.3, '#d9607e', 0.92);
+      else if (Math.random() < 0.35) addFloat(pick(PRAISE), cat.x, bowlY - unit * 1.3, '#d9607e', 0.92);
       for (let i = 0; i < 6; i++) addParticle(it.x, bowlY, pick(['✨', '💗', '🧡']), false);
       if (it.e === '💖' || it.e === '🧸') sfxSpecial(); else sfxCatch(combo);
       if (combo > 0 && combo % 8 === 0) {
         showBanner('连击 ' + combo + '！', pick(PRAISE), 1600);
         if (Math.random() < 0.6) sfxMeow();
       }
-      elCombo.classList.remove('pop'); void elCombo.offsetWidth; elCombo.classList.add('pop');
+      if (combo >= 2) animateEl(elCombo, [{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 350);
       if (warmth >= 100) startCozy();
     }
     updateHUD();
   }
 
-  // ---------- 飘字/粒子 ----------
+  // ---------- 飘字/粒子/触摸涟漪 ----------
   function addFloat(text, x, y, color, scale) {
-    if (floats.length > 24) floats.shift();
+    if (floats.length > 16) floats.shift();
     floats.push({ text, x, y, color, scale, t: 0, life: 1.4 });
   }
   function addParticle(x, y, e, cold) {
-    if (particles.length > 400) return;
+    if (particles.length >= MAX_PARTICLES) return;
     particles.push({
       x, y, e, vx: rand(-120, 120), vy: rand(-260, -120), g: 420,
       t: 0, life: rand(0.7, 1.1), size: unit * rand(0.3, 0.45), rot: rand(0, 6), vr: rand(-4, 4), cold
@@ -672,7 +850,8 @@
   function addConfetti() {
     const emo = ['🌸', '💖', '✨', '🧡', '🌷', '💕', '⭐'];
     const cols = ['#ffb3c1', '#ffd6a5', '#fdffb6', '#ffc6ff', '#ffadad', '#caffbf'];
-    for (let i = 0; i < 70; i++) {
+    const n = reduceMotion ? 24 : 60;
+    for (let i = 0; i < n && particles.length < MAX_PARTICLES; i++) {
       const isE = Math.random() < 0.45;
       particles.push({
         x: rand(0, W), y: rand(-H * 0.5, -10), e: isE ? pick(emo) : null, color: pick(cols),
@@ -680,6 +859,10 @@
         size: isE ? unit * rand(0.35, 0.55) : rand(6, 11), rot: rand(0, 6), vr: rand(-3, 3), confetti: true, ph: rand(0, 6)
       });
     }
+  }
+  function addRipple(x, y) {
+    if (ripples.length > 6) ripples.shift();
+    ripples.push({ x, y, t: 0 });
   }
 
   // ---------- 暖洋洋时刻 ----------
@@ -706,43 +889,68 @@
     spawnT = 1.2;
     updateHUD();
     sfxRound();
-    showBanner('第 ' + roundNo + ' 轮开始啦～', pick(ROUND_WORDS) + '（会稍微快一点点哦）', 2200);
+    showBanner('第 ' + roundNo + ' 轮开始啦～', pick(ROUND_WORDS) + '（会快一点点哦）', 2200);
     if (roundNo % 2 === 0) setTimeout(() => showTip(pick(TIPS)), 2600);
   }
 
   // ---------- 输入 ----------
-  function setTarget(clientX) {
-    cat.tx = clamp(clientX, catHalf(), W - catHalf());
-  }
-  let pointerActive = false;
+  // 触摸：相对拖动——手指在屏幕任意位置左右滑动，小猫按位移跟着走（不必按在小猫身上，手指不会挡住小猫）
+  // 鼠标：悬停直接跟随
+  const DRAG_GAIN = 1.35;
+  const touches = new Map();   // pointerId -> lastX
+  let activeId = null;
+  function setTarget(clientX) { cat.tx = clamp(clientX, catMin(), catMax()); }
+
   canvas.addEventListener('pointerdown', e => {
-    initAudio();
-    pointerActive = true;
-    setTarget(e.clientX);
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     e.preventDefault();
+    if (e.pointerType === 'mouse') { if (e.button === 0) setTarget(e.clientX); return; }
+    touches.set(e.pointerId, e.clientX);
+    activeId = e.pointerId;          // 最新按下的手指接管控制
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    addRipple(e.clientX, e.clientY);
+    sfxTouch();
   });
   canvas.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse' || pointerActive) setTarget(e.clientX);
+    if (e.pointerType === 'mouse') { setTarget(e.clientX); return; }
+    if (!touches.has(e.pointerId)) return;
+    const lastX = touches.get(e.pointerId);
+    touches.set(e.pointerId, e.clientX);
+    if (e.pointerId !== activeId) return;
+    const dx = e.clientX - lastX;
+    cat.tx = clamp(cat.tx + dx * DRAG_GAIN, catMin(), catMax());
+    if (hintOn) { hintMoved += Math.abs(dx); }
   });
-  const endPointer = () => { pointerActive = false; };
+  const endPointer = e => {
+    touches.delete(e.pointerId);
+    if (e.pointerId === activeId) {
+      activeId = null;
+      for (const id of touches.keys()) activeId = id;   // 还有别的手指就交给它
+    }
+  };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('lostpointercapture', endPointer);
+
   window.addEventListener('keydown', e => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keyL = true; e.preventDefault(); }
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keyR = true; e.preventDefault(); }
     if (state === 'start' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startGame(); }
-    initAudio();
   });
   window.addEventListener('keyup', e => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keyL = false;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keyR = false;
   });
-  window.addEventListener('blur', () => { keyL = keyR = false; pointerActive = false; });
+  window.addEventListener('blur', () => { keyL = keyR = false; touches.clear(); activeId = null; });
+
+  // iOS：禁止双指缩放、双击缩放、长按菜单、页面被拖动
   document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('gesturechange', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
-  document.addEventListener('contextmenu', e => { if (e.target === canvas) e.preventDefault(); });
-  document.addEventListener('touchmove', e => { if (e.target === canvas) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('selectstart', e => e.preventDefault());
+  document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  document.addEventListener('touchstart', () => {}, { passive: true });  // 让 iOS 的 :active 生效
 
   const startOverlay = document.getElementById('start');
   function startGame() {
@@ -750,15 +958,16 @@
     initAudio();
     startOverlay.classList.add('hide');
     state = 'play';
-    spawnT = 0.8;
+    spawnT = 1.0;
     sfxMeow();
-    showBanner('一起接住暖暖吧～', '小猫已经准备好啦 🐱', 2000);
+    showHint();
   }
   document.getElementById('startBtn').addEventListener('click', startGame);
 
-  // ---------- 主循环 ----------
-  let last = performance.now();
+  // ---------- 主循环（全部按真实时间 dt 计算，60/120Hz 速度一致） ----------
+  let last = -1;
   function frame(now) {
+    if (last < 0) last = now;
     let dt = (now - last) / 1000;
     last = now;
     if (dt > 0.1) dt = 0.1;
@@ -768,17 +977,21 @@
     render(dt);
     requestAnimationFrame(frame);
   }
-  document.addEventListener('visibilitychange', () => { last = performance.now(); });
+  document.addEventListener('visibilitychange', () => {
+    last = -1;
+    if (!document.hidden && actx && actx.state !== 'running') { try { actx.resume().catch(() => {}); } catch (e) {} }
+  });
+  window.addEventListener('pageshow', () => { last = -1; });
 
   function update(dt) {
     // 键盘移动
     if (keyL || keyR) {
       const sp = Math.max(420, W * 0.9);
-      cat.tx = clamp(cat.tx + (keyR - keyL) * sp * dt, catHalf(), W - catHalf());
+      cat.tx = clamp(cat.tx + (keyR - keyL) * sp * dt, catMin(), catMax());
     }
-    // 小猫跟随（柔和插值）
+    // 小猫跟随（指数平滑，与帧率无关）
     const prev = cat.x;
-    cat.x += (cat.tx - cat.x) * Math.min(1, dt * 14);
+    cat.x += (cat.tx - cat.x) * (1 - Math.exp(-16 * dt));
     cat.vx = (cat.x - prev) / Math.max(dt, 0.001);
 
     cat.shiver = Math.max(0, cat.shiver - dt);
@@ -788,6 +1001,11 @@
     cat.blinkT -= dt;
     if (cat.blinkT <= 0) { cat.blink = 0.13; cat.blinkT = rand(2, 4.5); }
     cat.blink = Math.max(0, cat.blink - dt);
+
+    if (hintOn) {
+      hintT += dt;
+      if (hintT > 4.5 || (hintT > 1.2 && hintMoved > 80)) hideHint();
+    }
 
     if (state === 'play') {
       spawnT -= dt;
@@ -805,6 +1023,7 @@
 
     // 物品
     const { bowlY, bowlHalf } = geom();
+    let missed = false;
     for (const it of items) {
       if (it.dead) continue;
       const prevY = it.y;
@@ -821,13 +1040,14 @@
       }
       if (it.y > H + it.size) {
         it.dead = true;
-        if (!it.cold && combo > 0) combo = 0, updateHUD(); // 静静重置，无惩罚
+        if (!it.cold && combo > 0) { combo = 0; missed = true; } // 静静重置，无惩罚
       }
     }
-    items = items.filter(i => !i.dead);
+    if (missed) updateHUD();
+    if (items.some(i => i.dead)) items = items.filter(i => !i.dead);
 
     for (const f of floats) { f.t += dt; f.y -= 46 * dt; }
-    floats = floats.filter(f => f.t < f.life);
+    if (floats.length && floats[0].t >= floats[0].life) floats = floats.filter(f => f.t < f.life);
     for (const p of particles) {
       p.t += dt;
       p.vy += p.g * dt;
@@ -835,7 +1055,9 @@
       p.y += p.vy * dt;
       p.rot += p.vr * dt;
     }
-    particles = particles.filter(p => p.t < p.life && p.y < H + 60);
+    if (particles.length) particles = particles.filter(p => p.t < p.life && p.y < H + 60);
+    for (const rp of ripples) rp.t += dt;
+    if (ripples.length) ripples = ripples.filter(rp => rp.t < 0.45);
   }
 
   function render(dt) {
@@ -843,38 +1065,53 @@
 
     // 暖洋洋光晕
     if (state === 'cozy') {
-      const k = Math.min(1, cozyT / 0.6) * Math.min(1, (4.2 - cozyT) / 0.8);
-      const rg = ctx.createRadialGradient(W / 2, H * 0.75, 10, W / 2, H * 0.6, Math.max(W, H) * 0.9);
-      rg.addColorStop(0, 'rgba(255, 214, 140,' + (0.65 * k) + ')');
-      rg.addColorStop(0.5, 'rgba(255, 176, 150,' + (0.35 * k) + ')');
-      rg.addColorStop(1, 'rgba(255, 150, 170,' + (0.15 * k) + ')');
-      ctx.fillStyle = rg;
+      const k = Math.max(0, Math.min(1, cozyT / 0.6) * Math.min(1, (4.2 - cozyT) / 0.8));
+      ctx.globalAlpha = k;
+      ctx.fillStyle = G.cozyGrad;
       ctx.fillRect(0, 0, W, H);
       // 光芒
       ctx.save();
-      ctx.translate(cat.x, geom().baseY - unit * 1.5);
-      ctx.rotate(time * 0.3);
-      ctx.fillStyle = 'rgba(255, 240, 200,' + (0.25 * k) + ')';
+      ctx.translate(cat.x, G.baseY - unit * 1.5);
+      ctx.rotate(reduceMotion ? 0 : time * 0.3);
+      ctx.globalAlpha = 0.25 * k;
+      ctx.fillStyle = 'rgb(255, 240, 200)';
+      const L = Math.max(W, H);
+      ctx.beginPath();
       for (let i = 0; i < 12; i++) {
-        ctx.rotate(Math.PI / 6);
-        ctx.beginPath(); ctx.moveTo(0, 0);
-        ctx.lineTo(-unit * 0.4, -Math.max(W, H)); ctx.lineTo(unit * 0.4, -Math.max(W, H));
-        ctx.closePath(); ctx.fill();
+        const a = i * Math.PI / 6;
+        const c = Math.cos(a), s = Math.sin(a);
+        const lx = -unit * 0.4, rx = unit * 0.4, y = -L;
+        ctx.moveTo(0, 0);
+        ctx.lineTo(lx * c - y * s, lx * s + y * c);
+        ctx.lineTo(rx * c - y * s, rx * s + y * c);
+        ctx.closePath();
       }
+      ctx.fill();
       ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    // 触摸涟漪（即时视觉反馈）
+    if (ripples.length) {
+      ctx.lineWidth = 3;
+      for (const rp of ripples) {
+        const k = rp.t / 0.45;
+        ctx.globalAlpha = (1 - k) * 0.7;
+        ctx.strokeStyle = '#ff9fb4';
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, 14 + k * 30, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     }
 
     // 物品
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const it of items) {
       ctx.save();
       ctx.translate(it.x, it.y);
       ctx.rotate(it.rot);
       // 柔光底
-      ctx.fillStyle = it.cold ? 'rgba(190, 220, 255, 0.45)' : 'rgba(255, 210, 170, 0.5)';
+      ctx.fillStyle = it.cold ? 'rgba(190, 220, 255, 0.5)' : 'rgba(255, 210, 170, 0.55)';
       ctx.beginPath(); ctx.arc(0, 0, it.size * 0.62, 0, Math.PI * 2); ctx.fill();
-      ctx.font = Math.round(it.size * 0.8) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-      ctx.fillText(it.e, 0, it.size * 0.04);
+      drawEmoji(it.e, it.size * 0.88, 0, 0);
       ctx.restore();
     }
 
@@ -883,41 +1120,53 @@
     // 粒子
     for (const p of particles) {
       const a = Math.max(0, 1 - p.t / p.life);
-      ctx.save();
       ctx.globalAlpha = p.confetti ? Math.min(1, a * 2) : a;
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
       if (p.e) {
-        ctx.font = Math.round(p.size) + 'px sans-serif';
-        ctx.fillText(p.e, 0, 0);
+        const c = sprite(p.e, p.size);
+        const cs = Math.cos(p.rot), sn = Math.sin(p.rot);
+        ctx.setTransform(DPR * cs, DPR * sn, -DPR * sn, DPR * cs, DPR * p.x, DPR * p.y);
+        ctx.drawImage(c, -c._s / 2, -c._s / 2, c._s, c._s);
       } else {
+        const cs = Math.cos(p.rot), sn = Math.sin(p.rot);
+        ctx.setTransform(DPR * cs, DPR * sn, -DPR * sn, DPR * cs, DPR * p.x, DPR * p.y);
         ctx.fillStyle = p.color;
         ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
       }
-      ctx.restore();
     }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalAlpha = 1;
 
     // 飘字
-    for (const f of floats) {
-      const k = f.t / f.life;
-      const pop = k < 0.15 ? 0.6 + k / 0.15 * 0.4 + Math.sin(k / 0.15 * Math.PI) * 0.15 : 1;
-      ctx.save();
-      ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-      ctx.font = 'bold ' + Math.round(clamp(unit * 0.42, 16, 24)) + 'px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
-      if (f.hw == null) f.hw = (ctx.measureText(f.text).width / 2 + 6) * f.scale * 1.1;
-      const fx = f.hw * 2 >= W ? W / 2 : clamp(f.x, f.hw, W - f.hw);
-      ctx.translate(fx, f.y);
-      ctx.scale(pop * f.scale, pop * f.scale);
+    if (floats.length) {
+      ctx.font = G.floatFont;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineJoin = 'round';
-      ctx.strokeText(f.text, 0, 0);
-      ctx.fillStyle = f.color;
-      ctx.fillText(f.text, 0, 0);
-      ctx.restore();
+      const minX = SA.l, maxX = W - SA.r;
+      for (const f of floats) {
+        const k = f.t / f.life;
+        const pop = k < 0.15 ? 0.6 + k / 0.15 * 0.4 + Math.sin(k / 0.15 * Math.PI) * 0.15 : 1;
+        if (f.hw == null) f.hw = (ctx.measureText(f.text).width / 2 + 6) * f.scale * 1.15;
+        const fx = f.hw * 2 >= (maxX - minX) ? (minX + maxX) / 2 : clamp(f.x, minX + f.hw, maxX - f.hw);
+        ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+        ctx.setTransform(DPR * pop * f.scale, 0, 0, DPR * pop * f.scale, DPR * fx, DPR * f.y);
+        ctx.strokeText(f.text, 0, 0);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, 0, 0);
+      }
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.globalAlpha = 1;
     }
   }
 
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+  let resizeTimer = null;
+  function scheduleResize() {
+    resize();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 250);   // iOS 旋转后安全区/视口要晚一点才稳定
+  }
+  window.addEventListener('resize', scheduleResize);
+  window.addEventListener('orientationchange', scheduleResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleResize);
   cat.x = cat.tx = window.innerWidth / 2;
   resize();
   updateHUD();

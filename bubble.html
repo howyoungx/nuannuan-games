@@ -3,49 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#ffd6e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="暖暖小游戏">
+<meta name="theme-color" content="#fff4ec">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
 <title>🫧 捏捏泡泡纸</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+  }
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
   html, body {
+    position: fixed; inset: 0;
     width: 100%; height: 100%; overflow: hidden;
+    overscroll-behavior: none;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     background: linear-gradient(160deg, #fff4ec 0%, #ffe4ea 55%, #ffeedd 100%);
     color: #8a4b5c;
-    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
     touch-action: manipulation;
   }
   #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+  /* 顶部栏：只放 返回 / 计数 / 静音，整体避开灵动岛 */
   header {
-    position: relative; z-index: 5;
+    position: relative; z-index: 5; flex: 0 0 auto;
     display: flex; align-items: center; justify-content: space-between;
-    padding: calc(10px + env(safe-area-inset-top)) 12px 6px;
-    gap: 8px;
+    padding: calc(var(--sat) + 8px) calc(var(--sar) + 12px) 6px calc(var(--sal) + 12px);
+    gap: 10px;
   }
   .pill {
-    display: inline-flex; align-items: center; gap: 4px;
-    background: rgba(255,255,255,0.8);
-    border-radius: 999px; padding: 8px 14px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 44px; min-width: 44px;
+    background: rgba(255,255,255,0.88);
+    border-radius: 999px; padding: 0 16px;
     box-shadow: 0 4px 12px rgba(230,140,160,0.22);
-    color: #b05a73; font-size: 15px; font-weight: 600;
+    color: #a64a66; font-size: 16px; font-weight: 600; font-family: inherit;
     text-decoration: none; border: none; cursor: pointer;
-    transition: transform .15s ease;
+    touch-action: manipulation;
+    transition: transform .12s ease, background-color .12s ease;
   }
-  .pill:active { transform: scale(0.92); }
-  #muteBtn { width: 42px; height: 42px; padding: 0; justify-content: center; font-size: 20px; }
-  .center { text-align: center; flex: 1; min-width: 0; }
-  .title { font-size: 17px; font-weight: 700; color: #c2607d; letter-spacing: 1px; white-space: nowrap; }
+  .pill:active, .pill.pressed { transform: scale(0.9); background: #ffe1ea; }
+  #muteBtn { width: 44px; height: 44px; padding: 0; font-size: 21px; }
+  .center { flex: 1; min-width: 0; display: flex; justify-content: center; }
   .count {
-    margin-top: 3px; display: inline-block; white-space: nowrap; max-width: 100%;
-    font-size: 13px; color: #a8687a;
-    background: rgba(255,255,255,0.65); padding: 3px 12px; border-radius: 999px;
+    display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; max-width: 100%;
+    font-size: 15px; color: #8f4a5e; font-weight: 600;
+    background: rgba(255,255,255,0.8); padding: 7px 14px; border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(230,140,160,0.18);
+    overflow: hidden; text-overflow: ellipsis;
   }
-  .count b { font-size: 17px; color: #e0577f; display: inline-block; }
-  .count b.bump { animation: bump .3s ease; }
-  @keyframes bump { 0%{transform:scale(1)} 40%{transform:scale(1.45)} 100%{transform:scale(1)} }
+  .count b { font-size: 20px; color: #d9466f; display: inline-block; min-width: 1ch; text-align: center; }
+  .count .sheet {
+    font-size: 13px; color: #96536a; background: #ffe6ee; padding: 2px 8px; border-radius: 999px; margin-left: 2px;
+  }
 
-  #stageWrap { position: relative; flex: 1 1 0; min-height: 0; padding: 6px 10px calc(10px + env(safe-area-inset-bottom)); }
+  #stageWrap {
+    position: relative; flex: 1 1 0; min-height: 0;
+    padding: 4px calc(var(--sar) + 10px) calc(var(--sab) + 10px) calc(var(--sal) + 10px);
+  }
   #stage {
     position: relative; width: 100%; height: 100%;
     border-radius: 26px; overflow: hidden;
@@ -56,66 +82,80 @@
   }
   canvas { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; touch-action: none; }
 
+  /* 鼓励语：根据手指位置出现在另一半，不挡住正在捏的地方 */
   #toast {
-    position: absolute; left: 50%; top: 18%;
+    position: absolute; left: 50%; top: 14%;
     transform: translate(-50%, 0) scale(0.6);
     opacity: 0; pointer-events: none; z-index: 6;
-    background: rgba(255,255,255,0.93);
-    color: #d0577a; font-weight: 700; font-size: 18px;
+    background: rgba(255,255,255,0.95);
+    color: #c7446c; font-weight: 700; font-size: 18px;
     padding: 12px 22px; border-radius: 22px;
     box-shadow: 0 8px 24px rgba(220,120,150,0.3);
-    width: max-content; max-width: 88%; text-align: center; line-height: 1.45;
+    width: max-content; max-width: 86%; text-align: center; line-height: 1.45;
     transition: opacity .25s ease, transform .35s cubic-bezier(.3,1.6,.5,1);
   }
+  #toast.low { top: auto; bottom: 18%; }
   #toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  #toast.gold { background: linear-gradient(135deg,#fff7d6,#ffe39a); color: #c07a12; }
+  #toast.gold { background: linear-gradient(135deg,#fff7d6,#ffe39a); color: #a35f00; }
 
+  /* 小贴士：泡泡纸底部，Home 条之上 */
   #tip {
-    position: absolute; left: 50%; bottom: 16px;
+    position: absolute; left: 50%; bottom: 12px;
     transform: translate(-50%, 20px); opacity: 0; z-index: 6; pointer-events: none;
-    background: rgba(255,250,244,0.95); color: #a0697a; font-size: 13px;
+    background: rgba(255,250,244,0.96); color: #8f5366; font-size: 14px;
     padding: 8px 16px; border-radius: 16px; width: max-content; max-width: 90%; text-align: center; line-height: 1.45;
     box-shadow: 0 4px 14px rgba(220,150,160,0.25);
     transition: opacity .4s ease, transform .4s ease;
   }
   #tip.show { opacity: 1; transform: translate(-50%, 0); }
 
+  /* 首次手势提示：不拦截触摸，几秒后自动淡出 */
   #hint {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
     z-index: 4; pointer-events: none; text-align: center;
-    background: rgba(255,255,255,0.88); padding: 16px 22px; border-radius: 24px;
+    background: rgba(255,255,255,0.92); padding: 16px 24px; border-radius: 24px;
     box-shadow: 0 8px 24px rgba(220,120,150,0.25);
-    color: #b5617a; font-size: 15px; line-height: 1.7;
+    color: #a64a66; font-size: 16px; line-height: 1.7; font-weight: 600;
     animation: floaty 2s ease-in-out infinite;
     transition: opacity .5s ease;
   }
   #hint .big { font-size: 30px; }
   #hint .ln { white-space: nowrap; }
+  #hint .sub { font-size: 14px; color: #96536a; font-weight: 500; }
   #hint.hide { opacity: 0; }
   @keyframes floaty { 0%,100%{ transform: translate(-50%,-50%) } 50%{ transform: translate(-50%,-56%) } }
+
   @media (max-width: 360px) {
-    .pill { padding: 7px 10px; font-size: 14px; }
-    .title { font-size: 15px; letter-spacing: 0; }
-    .count { font-size: 12px; padding: 3px 9px; }
+    .pill { padding: 0 12px; font-size: 15px; }
+    .count { font-size: 14px; padding: 7px 10px; }
+  }
+  /* 横屏：高度很宝贵，顶部栏更紧凑 */
+  @media (orientation: landscape) and (max-height: 500px) {
+    header { padding-top: calc(var(--sat) + 6px); padding-bottom: 4px; }
+    #stageWrap { padding-top: 2px; padding-bottom: calc(var(--sab) + 6px); }
+    #toast { font-size: 17px; padding: 10px 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #hint { animation: none; }
+    #toast { transition: opacity .25s ease; }
   }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <a class="pill" href="index.html">← 返回</a>
+    <a class="pill" href="index.html" aria-label="返回首页">← 返回</a>
     <div class="center">
-      <div class="title">🫧 捏捏泡泡纸</div>
-      <div class="count">已捏破 <b id="count">0</b> 个 · <span id="sheetName">草莓粉</span></div>
+      <div class="count" aria-live="polite">🫧 已捏 <b id="count">0</b> 个 <span class="sheet" id="sheetName">草莓粉</span></div>
     </div>
     <button class="pill" id="muteBtn" aria-label="静音切换">🔊</button>
   </header>
   <div id="stageWrap">
     <div id="stage">
-      <canvas id="cv"></canvas>
+      <canvas id="cv" aria-label="泡泡纸，点一点或划一划捏破泡泡"></canvas>
       <div id="toast"></div>
       <div id="tip"></div>
-      <div id="hint"><div class="big">👆🫧</div><div class="ln">点一点、划一划</div><div class="ln">把泡泡全部“啵”掉吧～</div></div>
+      <div id="hint"><div class="big">👆🫧</div><div class="ln">点一点、划一划</div><div class="ln sub">多根手指一起捏也可以哦～</div></div>
     </div>
   </div>
 </div>
@@ -131,6 +171,7 @@
     { name: '薄荷',   bg: '#eafaf3', fill: [140, 222, 196], rim: [90, 190, 160],  flat: [194, 236, 222] },
     { name: '薰衣草', bg: '#f3eefe', fill: [196, 170, 245], rim: [156, 126, 220], flat: [222, 208, 248] }
   ];
+  const GOLD = { fill: [255, 210, 100], rim: [235, 165, 40], flat: [250, 225, 160], flatRim: [225, 170, 70] };
   const CHEERS = [
     '你超棒的！', '疼痛走开～', '抱抱你 🤗', '啵啵啵～好解压！', '手感满分 ✨',
     '你今天也很努力啦 💕', '深呼吸，放轻松～', '捏捏更快乐 🫧', '我一直陪着你哦',
@@ -156,6 +197,16 @@
   ];
   const pick = arr => arr[(Math.random() * arr.length) | 0];
 
+  const MAX_PARTICLES = 360;
+  const MAX_FLOATS = 12;
+  const MAX_DPR = 2;
+  const FONT_NORMAL = 'bold 16px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  const FONT_GOLD = 'bold 19px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+  const TAU = Math.PI * 2;
+
+  const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const reducedMotion = () => !!(reduceMQ && reduceMQ.matches);
+
   // ---------- DOM ----------
   const stage = document.getElementById('stage');
   const cv = document.getElementById('cv');
@@ -164,11 +215,12 @@
   const sheetNameEl = document.getElementById('sheetName');
   const toastEl = document.getElementById('toast');
   const tipEl = document.getElementById('tip');
-  const hintEl = document.getElementById('hint');
+  let hintEl = document.getElementById('hint');
   const muteBtn = document.getElementById('muteBtn');
 
   // ---------- 状态 ----------
   let W = 0, H = 0, DPR = 1;
+  let stageLeft = 0, stageTop = 0;   // 缓存画布位置，避免每次触摸都读取布局
   let bubbles = [];
   let particles = [];
   let confetti = [];
@@ -183,7 +235,7 @@
   let muted = false;
   let combo = 0, lastPopTime = 0;
   let popsSinceCheer = 0, popsSinceTip = 0;
-  let hintShown = true;
+  let lastPopY = 0;
 
   try { const s = parseInt(localStorage.getItem('bubble_total') || '0', 10); if (s > 0) total = s; } catch (e) {}
   try { muted = localStorage.getItem('nuannuan-muted') === '1'; } catch (e) {}
@@ -191,9 +243,11 @@
   muteBtn.textContent = muted ? '🔇' : '🔊';
 
   // ---------- 音频 ----------
-  let actx = null, master = null;
-  function initAudio() {
-    if (actx) { if (actx.state === 'suspended') actx.resume().catch(() => {}); return; }
+  // iOS：AudioContext 需在 touchend / click / pointerup 中创建或 resume；
+  // 被电话/Siri 打断后状态会变成 'interrupted'，所以只要不是 running 就尝试 resume。
+  let actx = null, master = null, noiseBuf = null;
+  function ensureAudio() {
+    if (actx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
@@ -202,10 +256,41 @@
       master.gain.value = muted ? 0 : 0.5;
       const comp = actx.createDynamicsCompressor();
       master.connect(comp); comp.connect(actx.destination);
-    } catch (e) { actx = null; }
+      // 预先生成“噗”噪声，避免每次捏破都新建 buffer
+      const len = Math.floor(actx.sampleRate * 0.04);
+      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    } catch (e) { actx = null; master = null; noiseBuf = null; }
   }
+  // 第一次触摸时 AudioContext 还没解锁（pointerdown 先于 touchend），
+  // 记下这次“啵”，解锁成功后补播，保证每次触摸都有声音反馈
+  let pendingPop = 0;
+  function flushPending() {
+    if (pendingPop && performance.now() - pendingPop < 700) { pendingPop = 0; playPop(false); }
+    pendingPop = 0;
+  }
+  function unlockAudio() {
+    ensureAudio();
+    if (!actx) return;
+    if (actx.state === 'running') { flushPending(); return; }
+    try {
+      const p = actx.resume();
+      if (p && p.then) p.then(flushPending, () => {});
+    } catch (e) {}
+  }
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(t =>
+    document.addEventListener(t, unlockAudio, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && actx && actx.state !== 'running') {
+      try { const p = actx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+  });
+
+  function audioReady() { return actx && !muted && actx.state === 'running'; }
+
   function playPop(golden) {
-    if (!actx || muted) return;
+    if (!audioReady()) { if (!muted) pendingPop = performance.now(); return; }
     const t = actx.currentTime;
     const base = 380 + Math.random() * 420 + Math.min(combo, 20) * 8;
     // 主“啵”声：快速下滑的正弦
@@ -220,19 +305,17 @@
     o.connect(g); g.connect(master);
     o.start(t); o.stop(t + 0.14);
     // 一点点柔和的噪声“噗”
-    const len = Math.floor(actx.sampleRate * 0.04);
-    const buf = actx.createBuffer(1, len, actx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const n = actx.createBufferSource(); n.buffer = buf;
-    const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = base * 2.2; f.Q.value = 1.2;
-    const ng = actx.createGain(); ng.gain.value = 0.12;
-    n.connect(f); f.connect(ng); ng.connect(master);
-    n.start(t);
+    if (noiseBuf) {
+      const n = actx.createBufferSource(); n.buffer = noiseBuf;
+      const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = base * 2.2; f.Q.value = 1.2;
+      const ng = actx.createGain(); ng.gain.value = 0.12;
+      n.connect(f); f.connect(ng); ng.connect(master);
+      n.start(t);
+    }
     if (golden) playChime();
   }
   function playChime() {
-    if (!actx || muted) return;
+    if (!audioReady()) return;
     const t = actx.currentTime + 0.05;
     const notes = [784, 988, 1175, 1568];
     notes.forEach((fr, i) => {
@@ -246,7 +329,7 @@
     });
   }
   function playFanfare() {
-    if (!actx || muted) return;
+    if (!audioReady()) return;
     const t = actx.currentTime;
     const seq = [523, 659, 784, 1047, 784, 1047, 1319];
     seq.forEach((fr, i) => {
@@ -266,17 +349,92 @@
     muteBtn.textContent = muted ? '🔇' : '🔊';
     try { localStorage.setItem('nuannuan-muted', muted ? '1' : '0'); } catch (err) {}
     if (window.BGM) BGM.setMuted(muted);
-    initAudio();
+    unlockAudio();
     if (master && actx) master.gain.setTargetAtTime(muted ? 0 : 0.5, actx.currentTime, 0.02);
   });
 
+  // 按钮按下即时反馈（iOS 上 :active 有时不触发，用 class 兜底）
+  document.querySelectorAll('.pill').forEach(el => {
+    const off = () => el.classList.remove('pressed');
+    el.addEventListener('pointerdown', () => el.classList.add('pressed'));
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointercancel', off);
+    el.addEventListener('pointerleave', off);
+  });
+
+  // ---------- 预渲染缓存（避免每帧创建渐变） ----------
+  let bgCache = null, bgKey = '';
+  function getBg() {
+    const key = themeIdx + '|' + W + '|' + H + '|' + DPR;
+    if (bgCache && bgKey === key) return bgCache;
+    const c = bgCache || document.createElement('canvas');
+    c.width = Math.max(1, Math.round(W * DPR)); c.height = Math.max(1, Math.round(H * DPR));
+    const g = c.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.fillStyle = THEMES[themeIdx].bg;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,0.5)';
+    g.beginPath();
+    for (let yy = 12, row = 0; yy < H; yy += 28, row++) for (let xx = (row % 2) * 14 + 8; xx < W; xx += 28) {
+      g.moveTo(xx + 1.6, yy); g.arc(xx, yy, 1.6, 0, TAU);
+    }
+    g.fill();
+    bgCache = c; bgKey = key;
+    return c;
+  }
+
+  const spriteCache = new Map();
+  const SPR_PAD = 1.32; // 精灵半径相对泡泡半径（包含阴影）
+  function getSprite(golden, r) {
+    const key = (golden ? 'g' : themeIdx) + '|' + r.toFixed(2) + '|' + DPR;
+    let s = spriteCache.get(key);
+    if (s) return s;
+    const th = THEMES[themeIdx];
+    const fill = golden ? GOLD.fill : th.fill;
+    const rim = golden ? GOLD.rim : th.rim;
+    // 预留 8% 余量给“呼吸”放大
+    const R = r * 1.08;
+    const half = R * SPR_PAD;
+    const size = Math.ceil(half * 2 * DPR);
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const x = half, y = half;
+    g.fillStyle = rgba(rim, 0.16);
+    g.beginPath(); g.ellipse(x + R * 0.08, y + R * 0.18, R, R * 0.95, 0, 0, TAU); g.fill();
+    const gr = g.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R);
+    gr.addColorStop(0, 'rgba(255,255,255,0.92)');
+    gr.addColorStop(0.45, rgba(fill, golden ? 0.75 : 0.5));
+    gr.addColorStop(1, rgba(fill, golden ? 0.95 : 0.78));
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill();
+    g.lineWidth = 1.5 * 1.08;
+    g.strokeStyle = rgba(rim, 0.45);
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath(); g.ellipse(x - R * 0.38, y - R * 0.42, R * 0.22, R * 0.12, -0.7, 0, TAU); g.fill();
+    g.beginPath(); g.arc(x - R * 0.12, y - R * 0.6, R * 0.06, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    g.beginPath(); g.arc(x + R * 0.42, y + R * 0.42, R * 0.12, 0, TAU); g.fill();
+    s = { canvas: c, half: half, R: R };
+    spriteCache.set(key, s);
+    return s;
+  }
+
   // ---------- 布局 ----------
+  function measureStage() {
+    const r = cv.getBoundingClientRect();
+    stageLeft = r.left; stageTop = r.top;
+    return r;
+  }
   function resize() {
-    const r = stage.getBoundingClientRect();
-    const nW = Math.max(1, r.width), nH = Math.max(1, r.height);
-    const nDPR = Math.min(window.devicePixelRatio || 1, 3);
+    const r = measureStage();
+    const nW = Math.max(1, Math.round(r.width)), nH = Math.max(1, Math.round(r.height));
+    const nDPR = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     if (nW === W && nH === H && nDPR === DPR && bubbles.length) return;
     const sizeChanged = nW !== W || nH !== H || !bubbles.length;
+    if (nDPR !== DPR) spriteCache.clear();
     W = nW; H = nH; DPR = nDPR;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -285,9 +443,12 @@
 
   function layoutSheet(keepState) {
     const old = bubbles;
+    // 手机上泡泡直径约 46~50px（≥44pt 触控目标）
     const target = Math.min(W, H) < 500 ? 54 : 64;
     const pad = 10;
-    const usableW = W - pad * 2, usableH = H - pad * 2;
+    // 竖屏时在底部留一条给小贴士，贴士出现时不压住最后一排泡泡
+    const tipReserve = H > 520 ? 40 : 0;
+    const usableW = W - pad * 2, usableH = H - pad * 2 - tipReserve;
     const cols = Math.max(3, Math.floor(usableW / target));
     const cellW = usableW / cols;
     const rowH = cellW * 0.9;
@@ -302,28 +463,26 @@
       for (let i = 0; i < n; i++) {
         list.push({
           x: offX + i * cellW, y: offY + j * rowH, r: r,
-          popped: false, popT: 0, wob: 0, golden: false,
-          phase: Math.random() * Math.PI * 2, hover: 0, delay: (i + j) * 0.025,
+          popped: false, popT: 0, golden: false,
+          phase: Math.random() * TAU, hover: 0, delay: (i + j) * 0.025,
           face: Math.random() < 0.11
         });
       }
     }
-    // 入场动画总时长随网格大小变化，保证大屏上最后一个泡泡也能完整弹出
     const maxDelay = list.length ? list[list.length - 1].delay : 0;
     enterEnd = maxDelay + 0.5;
     if (keepState && old.length) {
-      // 尽量保留旧状态
       for (let k = 0; k < list.length && k < old.length; k++) {
         list[k].popped = old[k].popped; list[k].popT = old[k].popped ? 1 : 0;
         list[k].golden = old[k].golden; list[k].face = old[k].face;
         if (sheetState !== 'entering') list[k].delay = 0;
       }
     } else {
-      // 偶尔放入 0~2 个金色爱心
       const goldCount = Math.random() < 0.55 ? (Math.random() < 0.25 ? 2 : 1) : 0;
       for (let g = 0; g < goldCount; g++) { const gb = list[(Math.random() * list.length) | 0]; gb.golden = true; gb.face = false; }
     }
     bubbles = list;
+    spriteCache.clear();
     remaining = bubbles.filter(b => !b.popped).length;
     if (remaining === 0 && sheetState === 'play') startClear();
   }
@@ -331,7 +490,6 @@
   function appearOf(b) {
     if (sheetState !== 'entering') return 1;
     const t = Math.max(0, Math.min(1, (enterT - b.delay) / 0.45));
-    // 弹跳出现
     return t <= 0 ? 0 : Math.max(0, 1 + Math.sin(t * Math.PI) * 0.15 * (1 - t) - (1 - t) * (1 - t) * (1 - t));
   }
 
@@ -343,41 +501,57 @@
   }
 
   // ---------- 捏破 ----------
+  function bumpCount() {
+    if (reducedMotion() || !countEl.animate) return;
+    try {
+      countEl.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)' }, { transform: 'scale(1)' }],
+        { duration: 300, easing: 'ease-out' });
+    } catch (e) {}
+  }
+  function pushParticle(p) {
+    if (particles.length >= MAX_PARTICLES) particles.shift();
+    p.css = rgba(p.col, 1); // 颜色字符串只生成一次，不在每帧拼接
+    particles.push(p);
+  }
+  function pushFloat(f) {
+    if (floatTexts.length >= MAX_FLOATS) floatTexts.shift();
+    floatTexts.push(f);
+  }
+
   function popBubble(b, now) {
     if (b.popped || sheetState === 'clearing') return;
     b.popped = true; b.popT = 0;
     remaining--;
     total++;
+    lastPopY = b.y;
     countEl.textContent = total;
-    countEl.classList.remove('bump'); void countEl.offsetWidth; countEl.classList.add('bump');
+    bumpCount();
     try { localStorage.setItem('bubble_total', String(total)); } catch (e) {}
 
     combo = (now - lastPopTime < 450) ? combo + 1 : 1;
     lastPopTime = now;
 
-    initAudio();
     playPop(b.golden);
-    shake = Math.min(shake + (b.golden ? 7 : 2.4), 9);
+    shake = Math.min(shake + (b.golden ? 7 : 2.4), 9) * (reducedMotion() ? 0 : 1);
 
     const th = THEMES[themeIdx];
     const col = b.golden ? [255, 205, 80] : th.fill;
     const n = b.golden ? 26 : 10;
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
+      const a = Math.random() * TAU;
       const sp = (b.golden ? 2.5 : 1.6) + Math.random() * 3;
-      particles.push({
+      pushParticle({
         x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.6,
         life: 1, size: 2 + Math.random() * (b.golden ? 4 : 3),
         col: Math.random() < 0.3 ? [255, 255, 255] : col,
         heart: b.golden && Math.random() < 0.5
       });
     }
-    // 小水圈
-    particles.push({ ring: true, x: b.x, y: b.y, r: b.r * 0.6, life: 1, col: col });
+    pushParticle({ ring: true, x: b.x, y: b.y, r: b.r * 0.6, life: 1, col: col });
 
     if (b.golden) {
       showToast(pick(GOLD_CHEERS), true);
-      floatTexts.push({ x: b.x, y: b.y - b.r, text: '+爱心 💛', life: 1, gold: true });
+      pushFloat({ x: b.x, y: b.y - b.r, text: '+爱心 💛', life: 1, gold: true });
       popsSinceCheer = 0;
     } else if (total % 100 === 0) {
       showToast('🎈 已经捏破 ' + total + ' 个啦！好厉害～');
@@ -385,9 +559,9 @@
     } else {
       popsSinceCheer++;
       if (combo > 0 && combo % 15 === 0) {
-        floatTexts.push({ x: b.x, y: b.y - b.r, text: '连捏 ×' + combo + '！', life: 1 });
+        pushFloat({ x: b.x, y: b.y - b.r, text: '连捏 ×' + combo + '！', life: 1 });
       } else if (Math.random() < 0.07) {
-        floatTexts.push({ x: b.x, y: b.y - b.r, text: pick(['啵～', '噗～', '啪！', '啾～', '嘿嘿']), life: 1 });
+        pushFloat({ x: b.x, y: b.y - b.r, text: pick(['啵～', '噗～', '啪！', '啾～', '嘿嘿']), life: 1 });
       }
       if (popsSinceCheer > 22 + Math.random() * 18) {
         showToast(pick(CHEERS));
@@ -406,14 +580,17 @@
     playFanfare();
     showToast(pick(CLEAR_CHEERS));
     const colors = ['#ff9ebb', '#ffc48c', '#9fe2c8', '#c7adf5', '#ffe28a', '#ffffff'];
-    for (let i = 0; i < 140; i++) {
+    const count = reducedMotion() ? 50 : 120;
+    confetti.length = 0;
+    for (let i = 0; i < count; i++) {
       const fromLeft = i % 2 === 0;
       confetti.push({
         x: fromLeft ? -10 : W + 10, y: H * (0.55 + Math.random() * 0.4),
-        vx: (fromLeft ? 1 : -1) * (3 + Math.random() * 6), vy: -(6 + Math.random() * 8),
+        vx: (fromLeft ? 1 : -1) * (3 + Math.random() * 6) * Math.min(1.4, Math.max(0.7, W / 380)),
+        vy: -(6 + Math.random() * 8),
         rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
         w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
-        col: colors[(Math.random() * colors.length) | 0], life: 1,
+        col: colors[(Math.random() * colors.length) | 0],
         shape: Math.random() < 0.25 ? 'heart' : (Math.random() < 0.5 ? 'rect' : 'circle')
       });
     }
@@ -424,6 +601,8 @@
   function showToast(text, gold) {
     toastEl.textContent = text;
     toastEl.classList.toggle('gold', !!gold);
+    // 手指在上半区捏 → 鼓励语出现在下方；反之出现在上方，避免挡住手指附近
+    toastEl.classList.toggle('low', H > 0 && lastPopY < H * 0.45);
     toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), gold ? 2200 : 1600);
@@ -434,54 +613,71 @@
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => tipEl.classList.remove('show'), 3600);
   }
+  function hideHint() {
+    if (!hintEl) return;
+    const el = hintEl; hintEl = null;
+    el.classList.add('hide');
+    setTimeout(() => el.remove(), 600);
+  }
+  // 首次手势提示：几秒后自动淡出
+  setTimeout(hideHint, 3500);
 
-  // ---------- 输入 ----------
+  // ---------- 输入（每个 pointerId 独立轨迹，支持多指同时捏） ----------
   const pointers = new Map();
   let hoverPos = null;
   function localPos(e) {
-    const r = cv.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    return { x: e.clientX - stageLeft, y: e.clientY - stageTop };
   }
-  function hitAt(x, y, now) {
+  // 手指有面积：触摸时判定半径额外放宽一点，并选最近的泡泡，
+  // 否则沿两排泡泡之间的缝隙横划会一个都捏不到
+  function hitAt(x, y, now, slop) {
+    let best = null, bestD = Infinity;
     for (let i = 0; i < bubbles.length; i++) {
       const b = bubbles[i];
       if (b.popped || appearOf(b) < 0.6) continue;
       const dx = x - b.x, dy = y - b.y;
-      if (dx * dx + dy * dy <= (b.r * 1.05) * (b.r * 1.05)) { popBubble(b, now); return; }
+      const d = dx * dx + dy * dy;
+      const rr = b.r * 1.05 + slop;
+      if (d <= rr * rr && d < bestD) { best = b; bestD = d; }
     }
+    if (best) popBubble(best, now);
   }
-  function sweep(x0, y0, x1, y1, now) {
+  function sweep(x0, y0, x1, y1, now, slop) {
     const dist = Math.hypot(x1 - x0, y1 - y0);
     const step = Math.max(4, (bubbles[0] ? bubbles[0].r : 20) * 0.4);
     const n = Math.max(1, Math.ceil(dist / step));
     for (let i = 1; i <= n; i++) {
       const t = i / n;
-      hitAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, now);
+      hitAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, now, slop);
     }
   }
+  const slopOf = e => e.pointerType === 'mouse' ? 0 : 7;
   cv.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    initAudio();
+    // 音频只在 pointerup/touchend 里创建或 resume（iOS 和 Chrome 都只认这些手势）
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    measureStage();
     const p = localPos(e);
     pointers.set(e.pointerId, p);
-    if (hintShown) { hintShown = false; hintEl.classList.add('hide'); setTimeout(() => hintEl.remove(), 600); }
-    hitAt(p.x, p.y, performance.now());
+    hideHint();
+    // 触摸点即时反馈：即使没点中泡泡也有个小水圈
+    pushParticle({ ring: true, x: p.x, y: p.y, r: 6, life: 0.7, col: THEMES[themeIdx].rim, small: true });
+    hitAt(p.x, p.y, performance.now(), slopOf(e));
   });
   cv.addEventListener('pointermove', (e) => {
     const p = localPos(e);
-    // 鼠标悬停高亮
     if (e.pointerType === 'mouse') hoverPos = p;
     const prev = pointers.get(e.pointerId);
     if (!prev) return;
     e.preventDefault();
     const evs = (typeof e.getCoalescedEvents === 'function') ? e.getCoalescedEvents() : [];
     const now = performance.now();
+    const slop = slopOf(e);
     let last = prev;
     if (evs && evs.length > 1) {
-      for (const ce of evs) { const cp = localPos(ce); sweep(last.x, last.y, cp.x, cp.y, now); last = cp; }
+      for (const ce of evs) { const cp = localPos(ce); sweep(last.x, last.y, cp.x, cp.y, now, slop); last = cp; }
     } else {
-      sweep(last.x, last.y, p.x, p.y, now); last = p;
+      sweep(last.x, last.y, p.x, p.y, now, slop); last = p;
     }
     pointers.set(e.pointerId, last);
   });
@@ -489,19 +685,18 @@
   cv.addEventListener('pointerup', endPointer);
   cv.addEventListener('pointercancel', endPointer);
   cv.addEventListener('lostpointercapture', endPointer);
-  // iOS Safari 有时只在 touchend/click 里允许解锁音频，这里再补一次
-  ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, initAudio, { passive: true }));
   cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hoverPos = null; });
 
-
-  // 防止双击缩放 / 手势
+  // 防止双击缩放 / 双指缩放 / 页面拖动 / 长按菜单
   document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
-  document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
-  stage.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t =>
+    document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   stage.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('selectstart', e => e.preventDefault());
 
   // ---------- 绘制 ----------
-  const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
 
   function heartPath(c, x, y, s) {
     c.beginPath();
@@ -511,7 +706,7 @@
     c.closePath();
   }
 
-  function drawBubble(b, th, time, appear) {
+  function drawBubble(b, th, time, appear, k) {
     const { x, y } = b;
     let r = b.r * appear;
     if (r <= 0.5) return;
@@ -519,57 +714,39 @@
       const breathe = 1 + Math.sin(time * 1.6 + b.phase) * 0.018;
       let hv = 0;
       if (hoverPos) {
-        const d = Math.hypot(hoverPos.x - x, hoverPos.y - y);
-        if (d < b.r) hv = 1;
+        const dx = hoverPos.x - x, dy = hoverPos.y - y;
+        if (dx * dx + dy * dy < b.r * b.r) hv = 1;
       }
-      b.hover += (hv - b.hover) * 0.25;
+      b.hover += (hv - b.hover) * (1 - Math.pow(0.75, k));
       r *= breathe * (1 + b.hover * 0.06);
 
-      const fill = b.golden ? [255, 210, 100] : th.fill;
-      const rim = b.golden ? [235, 165, 40] : th.rim;
-      // 阴影
-      ctx.fillStyle = rgba(rim, 0.16);
-      ctx.beginPath(); ctx.ellipse(x + r * 0.08, y + r * 0.18, r, r * 0.95, 0, 0, Math.PI * 2); ctx.fill();
-      // 主体
-      const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-      g.addColorStop(0, 'rgba(255,255,255,0.92)');
-      g.addColorStop(0.45, rgba(fill, b.golden ? 0.75 : 0.5));
-      g.addColorStop(1, rgba(fill, b.golden ? 0.95 : 0.78));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = rgba(rim, 0.45);
-      ctx.stroke();
-      // 高光
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.42, r * 0.22, r * 0.12, -0.7, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x - r * 0.12, y - r * 0.6, r * 0.06, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
-      ctx.beginPath(); ctx.arc(x + r * 0.42, y + r * 0.42, r * 0.12, 0, Math.PI * 2); ctx.fill();
+      const spr = getSprite(b.golden, b.r);
+      const sc = r / spr.R;
+      const hs = spr.half * sc;
+      ctx.drawImage(spr.canvas, x - hs, y - hs, hs * 2, hs * 2);
       if (b.face) drawFace(x, y + r * 0.08, r, false, time + b.phase);
       if (b.golden) {
         const pulse = 1 + Math.sin(time * 4 + b.phase) * 0.08;
         ctx.fillStyle = 'rgba(255,120,150,0.9)';
         heartPath(ctx, x, y + r * 0.05, r * 0.42 * pulse); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,0.7)';
-        ctx.beginPath(); ctx.arc(x - r * 0.15, y - r * 0.1, r * 0.06, 0, Math.PI * 2); ctx.fill();
-        // 闪光
+        ctx.beginPath(); ctx.arc(x - r * 0.15, y - r * 0.1, r * 0.06, 0, TAU); ctx.fill();
         const sp = (Math.sin(time * 3 + b.phase) + 1) / 2;
-        ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + sp * 0.6) + ')';
+        ctx.globalAlpha = 0.4 + sp * 0.6;
+        ctx.fillStyle = '#fff';
         star(x + r * 0.62, y - r * 0.62, r * 0.16 * (0.6 + sp * 0.6));
+        ctx.globalAlpha = 1;
       }
     } else {
-      // 被捏扁：压扁的椭圆 + 褶皱
-      b.popT = Math.min(1, b.popT + 0.12);
+      // 被捏扁：压扁的椭圆 + 褶皱（按真实时间推进）
+      b.popT = Math.min(1, b.popT + 0.12 * k);
       const t = b.popT;
       const squash = t < 0.4 ? 1 - t * 1.6 : 0.36 + Math.sin((t - 0.4) * 12) * 0.05 * (1 - t);
-      const flat = b.golden ? [250, 225, 160] : th.flat;
-      ctx.fillStyle = rgba(flat, 0.55);
-      ctx.beginPath(); ctx.ellipse(x, y + r * 0.25, r * (1 + (1 - squash) * 0.12), r * Math.max(0.3, squash), 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = rgba(b.golden ? [225, 170, 70] : th.rim, 0.28);
+      ctx.fillStyle = b.golden ? th._goldFlat : th._flat;
+      ctx.beginPath(); ctx.ellipse(x, y + r * 0.25, r * (1 + (1 - squash) * 0.12), r * Math.max(0.3, squash), 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = b.golden ? th._goldFlatRim : th._flatRim;
       ctx.lineWidth = 1.2;
       ctx.stroke();
-      // 皱褶
       ctx.beginPath();
       ctx.moveTo(x - r * 0.5, y + r * 0.2);
       ctx.quadraticCurveTo(x - r * 0.2, y + r * 0.05, x, y + r * 0.25);
@@ -578,8 +755,14 @@
       if (b.face) drawFace(x, y + r * 0.22, r * 0.8, true, 0);
     }
   }
+  // 预先生成颜色字符串
+  THEMES.forEach(th => {
+    th._flat = rgba(th.flat, 0.55);
+    th._flatRim = rgba(th.rim, 0.28);
+    th._goldFlat = rgba(GOLD.flat, 0.55);
+    th._goldFlatRim = rgba(GOLD.flatRim, 0.28);
+  });
 
-  // 可爱小表情：未捏的眨眼微笑，捏扁后变成 >< 满足脸
   function drawFace(x, y, r, squished, tt) {
     const ex = r * 0.26, ey = y - r * 0.05;
     ctx.save();
@@ -601,7 +784,7 @@
         ctx.moveTo(x + ex - r * 0.07, ey); ctx.lineTo(x + ex + r * 0.07, ey);
         ctx.stroke();
       } else {
-        ctx.beginPath(); ctx.arc(x - ex, ey, r * 0.07, 0, Math.PI * 2); ctx.moveTo(x + ex + r * 0.07, ey); ctx.arc(x + ex, ey, r * 0.07, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x - ex, ey, r * 0.07, 0, TAU); ctx.moveTo(x + ex + r * 0.07, ey); ctx.arc(x + ex, ey, r * 0.07, 0, TAU); ctx.fill();
       }
     }
     ctx.beginPath();
@@ -609,9 +792,9 @@
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,110,140,0.35)';
     ctx.beginPath();
-    ctx.ellipse(x - r * 0.45, y + r * 0.1, r * 0.12, r * 0.07, 0, 0, Math.PI * 2);
+    ctx.ellipse(x - r * 0.45, y + r * 0.1, r * 0.12, r * 0.07, 0, 0, TAU);
     ctx.moveTo(x + r * 0.57, y + r * 0.1);
-    ctx.ellipse(x + r * 0.45, y + r * 0.1, r * 0.12, r * 0.07, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + r * 0.45, y + r * 0.1, r * 0.12, r * 0.07, 0, 0, TAU);
     ctx.fill();
     ctx.restore();
   }
@@ -626,15 +809,20 @@
     ctx.closePath(); ctx.fill();
   }
 
-  let lastT = performance.now();
+  // 抖动：用平滑的正弦代替每帧随机，60/120Hz 观感一致
+  let shakeSeed = Math.random() * 100;
+
+  let lastT = -1;
   function frame(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
+    requestAnimationFrame(frame);
+    if (lastT < 0) lastT = now;
+    // 真实时间步长（ProMotion 120Hz 下与 60Hz 速度一致）
+    const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000));
     lastT = now;
-    const k = dt * 60;
+    const k = dt * 60;           // 以 60fps 为 1 的时间系数
     const time = now / 1000;
     const th = THEMES[themeIdx];
 
-    // 状态切换
     if (sheetState === 'clearing') {
       sheetTimer += dt;
       if (sheetTimer > 2.0) newSheet();
@@ -644,96 +832,104 @@
     }
 
     ctx.save();
-    ctx.clearRect(0, 0, W, H);
-    // 背景
-    ctx.fillStyle = th.bg;
-    ctx.fillRect(0, 0, W, H);
-    // 小圆点纹理
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    ctx.beginPath();
-    for (let yy = 12, row = 0; yy < H; yy += 28, row++) for (let xx = (row % 2) * 14 + 8; xx < W; xx += 28) {
-      ctx.moveTo(xx + 1.6, yy); ctx.arc(xx, yy, 1.6, 0, Math.PI * 2);
-    }
-    ctx.fill();
+    ctx.drawImage(getBg(), 0, 0, W, H);
 
     if (shake > 0.05) {
-      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      const ph = time * 55 + shakeSeed;
+      ctx.translate(Math.sin(ph) * shake * 0.5, Math.cos(ph * 1.3) * shake * 0.5);
       shake *= Math.pow(0.82, k);
     } else shake = 0;
 
-    // 泡泡
     for (let i = 0; i < bubbles.length; i++) {
       const b = bubbles[i];
-      drawBubble(b, th, time, appearOf(b));
+      drawBubble(b, th, time, appearOf(b), k);
     }
 
-    // 粒子
-    for (let i = particles.length - 1; i >= 0; i--) {
+    // 粒子（原地压缩数组，避免 splice）
+    let w = 0;
+    for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       if (p.ring) {
-        p.r += 1.8 * k; p.life -= 0.06 * k;
-        if (p.life <= 0) { particles.splice(i, 1); continue; }
-        ctx.strokeStyle = rgba(p.col, p.life * 0.6);
+        p.r += (p.small ? 1.4 : 1.8) * k; p.life -= 0.06 * k;
+        if (p.life <= 0) continue;
+        ctx.globalAlpha = p.life * 0.6;
+        ctx.strokeStyle = p.css;
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.stroke();
-        continue;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.stroke();
+      } else {
+        p.vy += 0.12 * k; p.vx *= Math.pow(0.97, k);
+        p.x += p.vx * k; p.y += p.vy * k;
+        p.life -= 0.028 * k;
+        if (p.life <= 0) continue;
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.css;
+        if (p.heart) { heartPath(ctx, p.x, p.y, p.size * 1.4); ctx.fill(); }
+        else { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.5 + p.life * 0.5), 0, TAU); ctx.fill(); }
       }
-      p.x += p.vx * k; p.y += p.vy * k; p.vy += 0.12 * k; p.vx *= Math.pow(0.97, k);
-      p.life -= 0.028 * k;
-      if (p.life <= 0) { particles.splice(i, 1); continue; }
-      ctx.fillStyle = rgba(p.col, p.life);
-      if (p.heart) { heartPath(ctx, p.x, p.y, p.size * 1.4); ctx.fill(); }
-      else { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.5 + p.life * 0.5), 0, Math.PI * 2); ctx.fill(); }
+      particles[w++] = p;
     }
+    particles.length = w;
+    ctx.globalAlpha = 1;
 
     // 漂浮文字
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (let i = floatTexts.length - 1; i >= 0; i--) {
-      const f = floatTexts[i];
-      f.y -= 0.8 * k; f.life -= 0.018 * k;
-      if (f.life <= 0) { floatTexts.splice(i, 1); continue; }
-      ctx.globalAlpha = Math.min(1, f.life * 1.5);
-      ctx.font = 'bold ' + (f.gold ? 18 : 15) + 'px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    if (floatTexts.length) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-      ctx.strokeText(f.text, f.x, f.y);
-      ctx.fillStyle = f.gold ? '#e0a020' : '#e0577f';
-      ctx.fillText(f.text, f.x, f.y);
+      w = 0;
+      for (let i = 0; i < floatTexts.length; i++) {
+        const f = floatTexts[i];
+        f.y -= 0.8 * k; f.life -= 0.018 * k;
+        if (f.life <= 0) continue;
+        ctx.globalAlpha = Math.min(1, f.life * 1.5);
+        ctx.font = f.gold ? FONT_GOLD : FONT_NORMAL;
+        const tx = Math.max(50, Math.min(W - 50, f.x)), ty = Math.max(16, f.y);
+        ctx.strokeText(f.text, tx, ty);
+        ctx.fillStyle = f.gold ? '#c98400' : '#d9466f';
+        ctx.fillText(f.text, tx, ty);
+        floatTexts[w++] = f;
+      }
+      floatTexts.length = w;
       ctx.globalAlpha = 1;
     }
     ctx.restore();
 
     // 彩纸（不受抖动影响）
-    for (let i = confetti.length - 1; i >= 0; i--) {
+    w = 0;
+    for (let i = 0; i < confetti.length; i++) {
       const c = confetti[i];
-      c.x += c.vx * k; c.y += c.vy * k; c.vy += 0.22 * k; c.vx *= Math.pow(0.985, k);
+      c.vy += 0.22 * k; c.vx *= Math.pow(0.985, k);
+      if (c.vy > 3.2) c.vy = 3.2;
+      c.x += c.vx * k; c.y += c.vy * k;
       c.rot += c.vr * k;
-      if (c.vy > 0) c.vy = Math.min(c.vy, 3.2);
-      if (c.y > H + 30) { confetti.splice(i, 1); continue; }
-      ctx.save();
+      if (c.y > H + 30) continue;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       ctx.translate(c.x, c.y); ctx.rotate(c.rot);
       ctx.fillStyle = c.col;
       if (c.shape === 'heart') { heartPath(ctx, 0, 0, c.w * 0.8); ctx.fill(); }
-      else if (c.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, c.h * 0.6, 0, Math.PI * 2); ctx.fill(); }
-      else { ctx.fillRect(-c.w / 2, -c.h / 2 * Math.abs(Math.cos(c.rot * 2)), c.w, c.h * Math.abs(Math.cos(c.rot * 2)) + 0.5); }
-      ctx.restore();
+      else if (c.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, c.h * 0.6, 0, TAU); ctx.fill(); }
+      else { const cs = Math.abs(Math.cos(c.rot * 2)); ctx.fillRect(-c.w / 2, -c.h / 2 * cs, c.w, c.h * cs + 0.5); }
+      confetti[w++] = c;
     }
-
-    requestAnimationFrame(frame);
+    confetti.length = w;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
 
   // ---------- 启动 ----------
   let resizeRaf = 0;
-  window.addEventListener('resize', () => {
+  function scheduleResize() {
     cancelAnimationFrame(resizeRaf);
     resizeRaf = requestAnimationFrame(resize);
-  });
-  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+  }
+  window.addEventListener('resize', scheduleResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleResize);
+  window.addEventListener('orientationchange', () => { scheduleResize(); setTimeout(resize, 300); });
+  window.addEventListener('pageshow', scheduleResize);
 
   sheetNameEl.textContent = THEMES[themeIdx].name;
   resize();
   sheetState = 'entering'; enterT = 0;
-  requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); });
-  setTimeout(() => showTip('🍵 记得喝点温水哦，我陪你捏泡泡～'), 2500);
+  requestAnimationFrame(frame);
+  setTimeout(() => showTip('🍵 记得喝点温水哦，我陪你捏泡泡～'), 4200);
 })();
 </script>
 <script src="bgm.js" data-mood="happy"></script>

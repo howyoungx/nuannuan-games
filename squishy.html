@@ -3,49 +3,72 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#ffe4ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="暖暖小游戏">
+<meta name="theme-color" content="#fff6ee">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <title>🍡 揉揉软团子</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+  }
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
+    position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden;
+    overscroll-behavior: none;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     background: linear-gradient(165deg, #fff6ee 0%, #ffe6ec 55%, #ffefe0 100%);
     color: #8a4b5c;
-    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-    overscroll-behavior: none; touch-action: manipulation;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   }
-  button, a { touch-action: manipulation; }
-  #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  button, a { touch-action: manipulation; font-family: inherit; }
+  #app {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    padding-left: var(--sal); padding-right: var(--sar);
+  }
+  /* 顶部栏：返回 / 治愈值 / 静音 —— 躲开灵动岛 */
   header {
     position: relative; z-index: 5;
     display: flex; align-items: center; justify-content: space-between;
-    padding: calc(10px + env(safe-area-inset-top)) 12px 4px; gap: 8px;
+    padding: calc(var(--sat) + 8px) 14px 6px; gap: 10px;
   }
   .pill {
-    display: inline-flex; align-items: center; gap: 4px;
-    background: rgba(255,255,255,0.82); border-radius: 999px; padding: 8px 14px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 44px; min-width: 44px;
+    background: rgba(255,255,255,0.88); border-radius: 999px; padding: 0 16px;
     box-shadow: 0 4px 12px rgba(230,140,160,0.22);
-    color: #b05a73; font-size: 15px; font-weight: 600;
-    text-decoration: none; border: none; cursor: pointer; transition: transform .15s ease;
+    color: #a8506c; font-size: 16px; font-weight: 700;
+    text-decoration: none; border: none; cursor: pointer;
+    transition: transform .12s ease, background .12s ease;
   }
-  .pill:active { transform: scale(0.92); }
-  #muteBtn { width: 42px; height: 42px; padding: 0; justify-content: center; font-size: 20px; }
-  .center { text-align: center; flex: 1; min-width: 0; }
-  .title { font-size: 17px; font-weight: 700; color: #c2607d; letter-spacing: 1px; white-space: nowrap; }
+  .pill:active, .pill.pressed { transform: scale(0.9); background: #ffe3ec; }
+  #muteBtn { width: 46px; height: 46px; padding: 0; font-size: 21px; }
+  .center { flex: 1; min-width: 0; display: flex; justify-content: center; }
   .stat {
-    margin-top: 4px; display: inline-flex; align-items: center; gap: 8px;
-    font-size: 13px; color: #a8687a; background: rgba(255,255,255,0.7);
-    padding: 3px 12px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    font-size: 15px; font-weight: 600; color: #9a5266; background: rgba(255,255,255,0.75);
+    padding: 7px 14px; border-radius: 999px;
+    box-shadow: 0 3px 10px rgba(230,140,160,0.16);
   }
-  .stat b { font-size: 16px; color: #e0577f; display: inline-block; }
+  .stat b { font-size: 18px; color: #d8456f; display: inline-block; min-width: 1.2em; text-align: center; }
   .stat b.bump { animation: bump .35s ease; }
   @keyframes bump { 0%{transform:scale(1)} 40%{transform:scale(1.45)} 100%{transform:scale(1)} }
-  .meter { width: 58px; height: 8px; border-radius: 8px; background: #ffe0e8; overflow: hidden; }
+  .meter { width: 54px; height: 9px; border-radius: 8px; background: #ffdbe5; overflow: hidden; }
   .meter i { display: block; height: 100%; width: 0%; border-radius: 8px;
     background: linear-gradient(90deg, #ffb3c6, #ff7fa3); transition: width .2s ease; }
 
-  #stageWrap { position: relative; flex: 1; padding: 4px 10px 6px; min-height: 0; }
+  #stageWrap { position: relative; flex: 1; padding: 4px 12px 4px; min-height: 0; }
   #stage {
     position: relative; width: 100%; height: 100%; border-radius: 26px; overflow: hidden;
     background: rgba(255,255,255,0.42);
@@ -55,75 +78,110 @@
   #stage.grabbing { cursor: grabbing; }
   #cv { display: block; width: 100%; height: 100%; touch-action: none; }
 
+  /* 首次手势提示：几秒后自动淡出 */
   #hint {
-    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
-    background: rgba(255,255,255,0.85); color: #b9667f; font-size: 13px;
-    padding: 7px 14px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+    background: rgba(255,255,255,0.92); color: #9e4a64; font-size: 15px; font-weight: 600;
+    padding: 9px 16px; border-radius: 999px; white-space: nowrap; pointer-events: none;
     box-shadow: 0 4px 12px rgba(230,140,160,0.2); transition: opacity .8s ease;
     animation: float 2.4s ease-in-out infinite;
   }
   @keyframes float { 0%,100%{ margin-bottom: 0 } 50%{ margin-bottom: 5px } }
 
   #toast {
-    position: absolute; left: 50%; top: 14px; transform: translate(-50%, -20px) scale(.8);
-    background: #fff; color: #d0577b; font-weight: 700; font-size: 16px;
+    position: absolute; left: 50%; top: 12px; transform: translate(-50%, -20px) scale(.8);
+    max-width: calc(100% - 24px);
+    background: #fff; color: #c8476f; font-weight: 700; font-size: 16px;
     padding: 10px 18px; border-radius: 20px; pointer-events: none; opacity: 0;
     box-shadow: 0 8px 20px rgba(230,120,150,0.28); white-space: nowrap;
     transition: opacity .35s ease, transform .45s cubic-bezier(.34,1.56,.64,1);
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  /* 竖屏：鼓励语放在团子下方的空白处，不挡跳起来的团子和头顶气泡 */
+  @media (orientation: portrait) {
+    #toast { top: auto; bottom: 64px; transform: translate(-50%, 20px) scale(.8); }
+    #toast.show { transform: translate(-50%, 0) scale(1); }
+  }
 
+  /* 小贴士：贴底，不遮挡团子 */
   #tip {
-    position: absolute; left: 50%; bottom: 54px; transform: translate(-50%, 10px);
-    max-width: 88%; background: #fffaf2; color: #a0705a; font-size: 13px; line-height: 1.5;
-    padding: 8px 14px; border-radius: 16px; pointer-events: none; opacity: 0; text-align: center;
-    box-shadow: 0 6px 16px rgba(220,160,120,0.22); border: 2px dashed #ffd9c2;
+    position: absolute; left: 50%; bottom: 12px; transform: translate(-50%, 10px);
+    width: max-content; max-width: calc(100% - 28px);
+    background: #fffaf2; color: #8a5a44; font-size: 14px; line-height: 1.45;
+    padding: 7px 14px; border-radius: 16px; pointer-events: none; opacity: 0; text-align: center;
+    box-shadow: 0 6px 16px rgba(220,160,120,0.22); border: 2px dashed #ffd2b8;
     transition: opacity .6s ease, transform .6s ease;
   }
   #tip.show { opacity: 1; transform: translate(-50%, 0); }
 
+  /* 底部口味栏：在 Home 条之上 */
   footer {
     position: relative; z-index: 5;
-    padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
-    display: flex; justify-content: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto;
+    padding: 10px 12px calc(var(--sab) + 10px);
+    display: flex; justify-content: center; gap: 8px; flex-wrap: nowrap;
   }
   .flavor {
-    flex: 0 0 auto; border: none; cursor: pointer; font-family: inherit;
-    display: flex; flex-direction: column; align-items: center; gap: 1px;
-    padding: 6px 10px; min-width: 58px; border-radius: 18px;
-    background: rgba(255,255,255,0.75); color: #a8687a; font-size: 12px; font-weight: 600;
+    flex: 1 1 0; max-width: 78px; min-width: 52px; min-height: 60px;
+    border: none; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    padding: 6px 4px; border-radius: 18px;
+    background: rgba(255,255,255,0.78); color: #9a5266; font-size: 14px; font-weight: 700;
     box-shadow: 0 4px 10px rgba(230,140,160,0.18);
     transition: transform .2s cubic-bezier(.34,1.56,.64,1), background .2s, box-shadow .2s;
   }
-  .flavor .e { font-size: 22px; line-height: 1.1; }
+  .flavor .e { font-size: 23px; line-height: 1.1; }
   .flavor .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 2px; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.08); }
   .flavor.active { background: #fff; transform: translateY(-4px) scale(1.06);
-    box-shadow: 0 8px 16px rgba(230,120,150,0.3), inset 0 0 0 2px #ffb3c6; color: #d0577b; }
-  .flavor:active { transform: scale(0.92); }
-  @media (min-width: 600px) { .flavor { min-width: 72px; font-size: 13px; padding: 7px 14px; } }
+    box-shadow: 0 8px 16px rgba(230,120,150,0.3), inset 0 0 0 2px #ffb3c6; color: #c8476f; }
+  .flavor:active, .flavor.pressed { transform: scale(0.9); background: #ffe8ef; transition-duration: .08s; }
+  @media (min-width: 600px) and (orientation: portrait) { .flavor { max-width: 92px; font-size: 15px; } }
+
+  /* 横屏（手机）：口味栏放右侧竖排，舞台占左侧 */
+  @media (orientation: landscape) and (max-height: 560px) {
+    #app {
+      display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr;
+    }
+    header { grid-column: 1 / -1; grid-row: 1; padding: calc(var(--sat) + 6px) 14px 4px; }
+    #stageWrap { grid-column: 1; grid-row: 2; padding: 2px 8px calc(var(--sab) + 6px) 12px; }
+    footer {
+      grid-column: 2; grid-row: 2; flex-direction: column; justify-content: center;
+      padding: 0 14px calc(var(--sab) + 6px) 4px; gap: 8px;
+    }
+    .flavor { flex: 0 0 auto; flex-direction: row; gap: 6px; min-height: 44px; max-width: none; min-width: 96px; padding: 4px 14px; justify-content: flex-start; }
+    .flavor .e { font-size: 20px; }
+    .flavor .dot { display: none; }
+    .flavor.active { transform: translateX(-4px) scale(1.04); }
+    .flavor:active, .flavor.pressed { transform: scale(0.92); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #hint { animation: none; }
+    .stat b.bump { animation: none; }
+    #toast, #toast.show { transition: opacity .3s ease; transform: translate(-50%, 0); }
+    .flavor, .pill { transition: background .15s; }
+    .flavor.active { transform: none; }
+  }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <a class="pill" href="index.html">← 返回</a>
+    <a class="pill" href="index.html" aria-label="返回小游戏屋">← 返回</a>
     <div class="center">
-      <div class="title">🍡 揉揉软团子</div>
-      <div class="stat">💗 治愈值 <b id="score">0</b><span class="meter" title="舒服度"><i id="meter"></i></span></div>
+      <div class="stat" aria-label="治愈值">💗 治愈值 <b id="score">0</b><span class="meter" title="舒服度"><i id="meter"></i></span></div>
     </div>
     <button class="pill" id="muteBtn" aria-label="静音切换">🔊</button>
   </header>
   <div id="stageWrap">
     <div id="stage">
       <canvas id="cv"></canvas>
-      <div id="hint">戳一戳 · 按住揉揉 · 拉一拉 · 双击跳跳 ✨</div>
+      <div id="hint">👆 戳戳 · 按住揉 · 边缘拉 · 双击跳</div>
       <div id="toast"></div>
       <div id="tip"></div>
     </div>
   </div>
   <footer id="flavors"></footer>
 </div>
-
 <script>
 (function () {
   'use strict';
@@ -145,19 +203,43 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const now = () => performance.now();
 
+  const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const fontCache = new Map();
+  function font(key, size, family, weight) {
+    const k = key + size;
+    let f = fontCache.get(k);
+    if (!f) { f = `${weight || ''}${size}px ${family}`; fontCache.set(k, f); }
+    return f;
+  }
   let W = 0, H = 0, DPR = 1, R = 100, CX = 0, CY = 0;
   function resize() {
     const r = stage.getBoundingClientRect();
-    DPR = Math.min(window.devicePixelRatio || 1, 3);
-    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    // iPhone 是 3x，但 2x 已足够清晰且省电
+    const nd = Math.min(window.devicePixelRatio || 1, 2);
+    const nw = Math.max(1, r.width), nh = Math.max(1, r.height);
+    if (nw === W && nh === H && nd === DPR) return;
+    DPR = nd; W = nw; H = nh;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    R = Math.max(60, Math.min(W * 0.33, H * 0.23, 200));
-    CX = W / 2; CY = H * 0.58;
+    // 团子两侧留出空间，避免需要从 iOS 返回手势边缘开始拉
+    R = Math.max(56, Math.min(W * 0.31, H * 0.23, 200));
+    CX = W / 2; CY = H * 0.62;
+    fontCache.clear();
   }
   window.addEventListener('resize', resize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
   if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(stage);
-  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+  window.addEventListener('orientationchange', () => { setTimeout(resize, 120); setTimeout(resize, 400); });
+
+  // 按下即时反馈（不依赖 :active 在 iOS 上的延迟）
+  function addPressFx(el) {
+    const on = () => el.classList.add('pressed');
+    const off = () => el.classList.remove('pressed');
+    el.addEventListener('pointerdown', on);
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, off));
+  }
+  addPressFx(muteBtn);
+  addPressFx(document.querySelector('header a.pill'));
 
   // ---------- 口味 ----------
   const FLAVORS = [
@@ -168,6 +250,7 @@
     { id: 'milk',       name: '牛奶', emoji: '🥛', base: '#fff1dc', light: '#ffffff', dark: '#efd4ae', cheek: '#ffa9bb' }
   ];
   const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  FLAVORS.forEach(f => { f.rgb = { base: hex2rgb(f.base), light: hex2rgb(f.light), dark: hex2rgb(f.dark), cheek: hex2rgb(f.cheek) }; });
   let flavorIdx = 0;
   const col = { base: hex2rgb(FLAVORS[0].base), light: hex2rgb(FLAVORS[0].light), dark: hex2rgb(FLAVORS[0].dark), cheek: hex2rgb(FLAVORS[0].cheek) };
   const rgb = (c, a) => a === undefined ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
@@ -176,7 +259,9 @@
     const b = document.createElement('button');
     b.className = 'flavor' + (i === 0 ? ' active' : '');
     b.innerHTML = `<span class="e">${f.emoji}</span><span>${f.name}</span><span class="dot" style="background:${f.base}"></span>`;
+    b.setAttribute('aria-label', f.name + '味');
     b.addEventListener('click', () => setFlavor(i));
+    addPressFx(b);
     flavorsEl.appendChild(b);
   });
   function setFlavor(i) {
@@ -214,9 +299,15 @@
         let last = 0;
         for (let i = 0; i < d.length; i++) { last = last * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = last; }
       }
-      if (actx.state === 'suspended') actx.resume();
+      if (actx.state !== 'running' && actx.state !== 'closed') {
+        const pr = actx.resume(); if (pr && pr.catch) pr.catch(() => {});
+      }
     } catch (e) { actx = null; }
   }
+  // iOS 只把 touchend / click / pointerup 当作可解锁音频的手势；之后每次手势都尝试 resume（处理 interrupted）
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, initAudio, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && actx) initAudio(); });
+  window.addEventListener('pageshow', () => { if (actx) initAudio(); });
   muteBtn.addEventListener('click', () => {
     muted = !muted;
     muteBtn.textContent = muted ? '🔇' : '🔊';
@@ -293,6 +384,10 @@
       if (!ok()) return;
       [784, 988, 1175, 1568].forEach((f, k) => tone('sine', f, f, 0.5, 0.045, k * 0.09));
     },
+    tick() {
+      if (!ok()) return;
+      tone('sine', rand(880, 1040), 620, 0.09, 0.035);
+    },
     yawn() {
       if (!ok()) return;
       tone('sine', 330, 200, 0.6, 0.03);
@@ -354,15 +449,22 @@
     sq = clamp(sq, -0.35, 0.4);
     // 跳跃
     if (jumping) {
+      const jv0 = jvy;
       jvy += 24 * dt; jy += jvy * dt;
       const jMin = -maxJump(); // 头顶装饰不出画面
       if (jy < jMin) { jy = jMin; if (jvy < 0) jvy = 0; }
+      // 身体和锚点一起做抛物线（同样的速度变化），软体只保留轻微的拉伸/回弹，不会被甩成长条
+      const dv = jvy - jv0;
+      for (const p of pts) p.vy += dv;
+      center.vy += dv;
       if (jy >= 0 && jvy > 0) {
         jy = 0; jumping = false;
         const imp = jvy;
         jvy = 0;
-        sqv += imp * 0.9;
-        for (const p of pts) p.vy += imp * 0.25;
+        // 落地：大部分下落速度被地面吃掉，只留一点 Q 弹
+        for (const p of pts) p.vy -= imp * 0.8;
+        center.vy -= imp * 0.8;
+        sqv += imp * 0.6;
         sfx.land();
         setExpr('happy', 1.0);
         for (let k = 0; k < 5; k++) spawn('sparkle', rand(-1.1, 1.1), rand(0.5, 0.8));
@@ -495,13 +597,15 @@
   }
 
   const parts = [];
+  const MAX_PARTS = 70;
   function spawn(type, x, y, opt) {
     const p = { type, x, y, vx: rand(-0.3, 0.3), vy: rand(-1.2, -0.6), life: 0, max: rand(1.4, 2.2), s: rand(0.7, 1.2), rot: rand(-0.4, 0.4) };
     if (type === 'z') { p.vx = rand(0.15, 0.3); p.vy = -0.35; p.max = 2.6; }
     if (type === 'sparkle') { p.vx = rand(-0.8, 0.8); p.vy = rand(-1.4, -0.4); p.max = rand(0.7, 1.1); }
+    if (type === 'ring') { p.vx = 0; p.vy = 0; p.max = 0.45; p.rot = 0; }
     if (opt) Object.assign(p, opt);
     parts.push(p);
-    if (parts.length > 120) parts.splice(0, parts.length - 120);
+    if (parts.length > MAX_PARTS) parts.splice(0, parts.length - MAX_PARTS);
   }
 
   // ---------- 文案 ----------
@@ -553,7 +657,12 @@
       addScore(5);
       if (Math.random() < 0.35) setTimeout(() => toast(pick(ENC)), 900);
     }
-    meterEl.style.width = (comfort / COMFORT_MAX * 100).toFixed(1) + '%';
+    setMeter();
+  }
+  let meterShown = -1;
+  function setMeter() {
+    const v = Math.round(comfort / COMFORT_MAX * 100);
+    if (v !== meterShown) { meterShown = v; meterEl.style.width = v + '%'; }
   }
 
   // ---------- 输入 ----------
@@ -564,15 +673,23 @@
   }
   let lastTap = { t: 0, x: 0, y: 0 };
   let hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true; hintEl.style.opacity = '0';
+    setTimeout(() => hintEl.remove(), 900);
+  }
+  setTimeout(hideHint, 6500);
   let lastSound = 0, soundAcc = 0, lastStretchSound = 0;
+  const bootAt = Date.now();
 
   cv.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (e.pointerType === 'mouse') initAudio(); // 触屏在 pointerup 时才算用户激活
     wake();
-    if (!hintHidden) { hintHidden = true; hintEl.style.opacity = '0'; setTimeout(() => hintEl.remove(), 900); }
     const w = toWorld(e);
+    if (!hintHidden && Date.now() - bootAt > 1800) hideHint();
     const c = centroid();
+    spawn('ring', w.wx, w.wy);
     const dist = Math.hypot(w.wx - c.x, w.wy - c.y);
     const ptr = { mode: 'none', wx: w.wx, wy: w.wy, sx: w.wx, sy: w.wy, px: w.px, py: w.py, spx: w.px, spy: w.py, t0: now(), moved: 0, grabs: [], wah: false };
     const idx = nearestByAngle(w.wx, w.wy);
@@ -582,7 +699,7 @@
       sqT = 0.2;
       sfx.squish(0.7);
       setExpr('comfy', 0.6);
-    } else if (dist < edgeR + 0.55) {
+    } else if (dist < edgeR + 0.55 && e.clientX > 22 && e.clientX < window.innerWidth - 22) {
       ptr.mode = 'pull';
       for (let d = -3; d <= 3; d++) {
         const i = (idx + d + N) % N;
@@ -662,7 +779,7 @@
     if (ptr.mode === 'press' && !isTap) { sfx.squish(0.6); addScore(1); }
     if (isTap) {
       const t = now();
-      if (t - lastTap.t < 340 && Math.hypot(ptr.spx - lastTap.x, ptr.spy - lastTap.y) < 60) {
+      if (t - lastTap.t < 420 && Math.hypot(ptr.spx - lastTap.x, ptr.spy - lastTap.y) < 70) {
         jump();
         lastTap.t = 0;
       } else {
@@ -675,6 +792,9 @@
           addScore(1);
           addComfort(0.6);
           for (let k = 0; k < 2; k++) spawn('sparkle', ptr.sx, ptr.sy);
+        } else {
+          sfx.tick();
+          spawn('sparkle', ptr.sx, ptr.sy);
         }
       }
     }
@@ -688,15 +808,24 @@
   document.addEventListener('keydown', e => {
     if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); initAudio(); wake(); jump(); }
   });
-  document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
+  // 整页不滚动、不缩放、不回弹
+  document.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturechange', e => e.preventDefault());
+  cv.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 
   // 可跳高度（以 R 为单位），保证头顶的小装饰不跳出画面
-  function maxJump() { return clamp(CY / R - 1.85, 0.35, 1.4); }
+  function maxJump() { return clamp(CY / R - 2.3, 0.3, 1.3); } // 预留起跳拉伸的余量
   function jump() {
-    if (jumping) { if (jvy > -2) { jvy -= 2.5; sfx.boing(); } return; }
+    if (jumping) {
+      if (jvy > -2) { jvy -= 2.5; for (const p of pts) p.vy -= 2.5; center.vy -= 2.5; sfx.boing(); }
+      return;
+    }
     jumping = true;
     jvy = -Math.sqrt(2 * 24 * maxJump());
-    sqv -= 6;
+    // 身体跟着一起起跳（只留一点拉长感），避免被拉成长条、头顶装饰飞出画面
+    for (const p of pts) p.vy += jvy * 0.85;
+    center.vy += jvy * 0.85;
+    sqv -= 3.5;
     sfx.boing();
     setExpr('jump', 1.2);
     say(pick(['跳跳～', '嘿咻！', '飞起来啦～', '蹦蹦！', '看我跳高高！']), 1.1);
@@ -739,6 +868,21 @@
     ctx.closePath();
   }
 
+  let gradKey = '', bodyGrad = null, bottomGrad = null;
+  function ensureGrads() {
+    const key = rgb(col.light) + rgb(col.base) + rgb(col.dark);
+    if (key === gradKey) return;
+    gradKey = key;
+    // 单位坐标下的渐变（绘制时用 translate/scale 定位），只在颜色变化时重建
+    bodyGrad = ctx.createRadialGradient(0, 0, 0.065, 0, 0, 1);
+    bodyGrad.addColorStop(0, rgb(col.light));
+    bodyGrad.addColorStop(0.45, rgb(col.base));
+    bodyGrad.addColorStop(1, rgb(col.dark));
+    bottomGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.9);
+    bottomGrad.addColorStop(0, rgb(col.dark, 0.35));
+    bottomGrad.addColorStop(1, rgb(col.dark, 0));
+  }
+
   function drawBlob(t) {
     let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
     for (const p of pts) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); }
@@ -755,18 +899,19 @@
     ctx.fill();
     ctx.restore();
 
-    // 身体
-    const [gx, gy] = S(c.x - 0.35 * sx, c.y - 0.45 * sy);
-    const grad = ctx.createRadialGradient(gx, gy, R * 0.1, gx, gy, R * 1.55 * Math.max(sx, sy));
-    grad.addColorStop(0, rgb(col.light));
-    grad.addColorStop(0.45, rgb(col.base));
-    grad.addColorStop(1, rgb(col.dark));
+    // 身体（用两层错位半透明填充代替大面积 shadowBlur，省电）
+    ensureGrads();
     ctx.save();
-    ctx.shadowColor = rgb(col.dark, 0.45);
-    ctx.shadowBlur = R * 0.25;
-    ctx.shadowOffsetY = R * 0.06;
+    ctx.fillStyle = rgb(col.dark, 0.16);
+    ctx.translate(0, R * 0.09); blobPath(); ctx.fill();
+    ctx.translate(0, -R * 0.045); blobPath(); ctx.fill();
+    ctx.restore();
+    const [gx, gy] = S(c.x - 0.35 * sx, c.y - 0.45 * sy);
+    const gs = R * 1.55 * Math.max(sx, sy);
+    ctx.save();
     blobPath();
-    ctx.fillStyle = grad;
+    ctx.translate(gx, gy); ctx.scale(gs, gs);
+    ctx.fillStyle = bodyGrad;
     ctx.fill();
     ctx.restore();
 
@@ -775,11 +920,11 @@
     ctx.clip();
     // 底部暗部
     const [bx, by] = S(c.x, maxY + 0.1);
-    const g2 = ctx.createRadialGradient(bx, by, 0, bx, by, R * 0.9);
-    g2.addColorStop(0, rgb(col.dark, 0.35));
-    g2.addColorStop(1, rgb(col.dark, 0));
-    ctx.fillStyle = g2;
-    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(bx, by); ctx.scale(R, R);
+    ctx.fillStyle = bottomGrad;
+    ctx.fillRect(-0.9, -0.9, 1.8, 1.8);
+    ctx.restore();
     // 抹茶/草莓等小点点
     if (FLAVORS[flavorIdx].id === 'strawberry' || FLAVORS[flavorIdx].id === 'matcha' || FLAVORS[flavorIdx].id === 'taro') {
       ctx.fillStyle = FLAVORS[flavorIdx].id === 'strawberry' ? 'rgba(255,255,255,0.55)' : rgb(col.dark, 0.35);
@@ -807,7 +952,7 @@
     const [tx, ty] = S(top.x, top.y);
     ctx.save();
     ctx.translate(tx, ty); ctx.rotate(ang * 0.8 + Math.sin(t * 2) * 0.08);
-    ctx.font = `${Math.round(R * 0.32)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    ctx.font = font('emo', Math.round(R * 0.32), '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif');
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(FLAVORS[flavorIdx].emoji, R * 0.05, -R * 0.1);
     ctx.restore();
@@ -919,23 +1064,39 @@
     bubble.t += dt;
     if (bubble.t > bubble.life) { bubble = null; return; }
     const a = Math.min(1, bubble.t * 6, (bubble.life - bubble.t) * 4);
-    const pop = 1 + Math.max(0, 0.25 - bubble.t) * 1.2 * Math.sin(bubble.t * 25);
-    const fs = Math.round(clamp(R * 0.14, 14, 20));
+    const pop = RM.matches ? 1 : 1 + Math.max(0, 0.25 - bubble.t) * 1.2 * Math.sin(bubble.t * 25);
+    const fs = Math.round(clamp(R * 0.14, 15, 20));
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.font = `700 ${fs}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
-    const tw = ctx.measureText(bubble.text).width;
-    const bw = tw + fs * 1.4, bh = fs * 2;
-    let bx = clamp(topX + R * 0.45, bw / 2 + 6, W - bw / 2 - 6);
-    let by = Math.max(bh / 2 + 6, topY - R * 0.5 - bh / 2 - bubble.t * 6);
+    ctx.font = font('bub', fs, '-apple-system,"PingFang SC","Microsoft YaHei",sans-serif', '700 ');
+    if (bubble.tw === undefined) bubble.tw = ctx.measureText(bubble.text).width;
+    const bw = bubble.tw + fs * 1.4, bh = fs * 2;
+    const by = Math.max(bh / 2 + 6, topY - R * 0.5 - bh / 2 - bubble.t * 6);
+    // 选择离手指更远的一侧（右上 / 左上），不挡住正在操作的位置
+    const xFor = s => clamp(topX + s * R * 0.45, bw / 2 + 6, W - bw / 2 - 6);
+    const clearance = s => {
+      const x = xFor(s); let m = 1e9;
+      for (const p of pointers.values()) {
+        const dx = Math.max(0, Math.abs(p.px - x) - bw / 2), dy = Math.max(0, Math.abs(p.py - by) - bh / 2);
+        m = Math.min(m, Math.hypot(dx, dy));
+      }
+      return m;
+    };
+    if (bubble.side === undefined) bubble.side = 1;
+    if (pointers.size && clearance(bubble.side) < 50 && clearance(-bubble.side) > clearance(bubble.side)) bubble.side = -bubble.side;
+    const tx = xFor(bubble.side);
+    if (bubble.x === undefined) bubble.x = tx;
+    bubble.x += (tx - bubble.x) * Math.min(1, dt * 14);
+    const bx = bubble.x;
+    const tail = bubble.side;
     ctx.translate(bx, by); ctx.scale(pop, pop);
-    ctx.shadowColor = 'rgba(220,120,150,0.3)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = 'rgba(220,120,150,0.18)';
+    roundRect(-bw / 2, -bh / 2 + 3, bw, bh, bh / 2); ctx.fill();
     ctx.fillStyle = '#fff';
     roundRect(-bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fill();
-    ctx.shadowColor = 'transparent';
     ctx.beginPath();
-    ctx.moveTo(-bw * 0.25, bh / 2 - 2); ctx.lineTo(-bw * 0.38, bh / 2 + fs * 0.6); ctx.lineTo(-bw * 0.1, bh / 2 - 2); ctx.fill();
-    ctx.fillStyle = '#d0577b';
+    ctx.moveTo(-tail * bw * 0.25, bh / 2 - 2); ctx.lineTo(-tail * bw * 0.38, bh / 2 + fs * 0.6); ctx.lineTo(-tail * bw * 0.1, bh / 2 - 2); ctx.fill();
+    ctx.fillStyle = '#c8476f';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(bubble.text, 0, 1);
     ctx.restore();
@@ -947,14 +1108,20 @@
       p.life += dt;
       if (p.life > p.max) { parts.splice(i, 1); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.type === 'z') p.x += Math.sin(p.life * 3) * 0.004;
-      if (p.type === 'heart') { p.vx *= 0.99; p.x += Math.sin(p.life * 4 + p.rot * 10) * 0.004; }
+      // 漂移按真实时间计算（原来按帧，120Hz 会快一倍）
+      if (p.type === 'z') p.x += Math.sin(p.life * 3) * 0.24 * dt;
+      if (p.type === 'heart') { p.vx *= Math.pow(0.99, dt * 60); p.x += Math.sin(p.life * 4 + p.rot * 10) * 0.24 * dt; }
       const a = Math.min(1, p.life * 5, (p.max - p.life) * 2);
       const [x, y] = S(p.x, p.y);
       ctx.save();
       ctx.globalAlpha = a;
       ctx.translate(x, y); ctx.rotate(p.rot);
-      if (p.type === 'heart') {
+      if (p.type === 'ring') {
+        const k = p.life / p.max;
+        ctx.globalAlpha = 0.55 * (1 - k);
+        ctx.strokeStyle = '#ff8fb0'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 10 + k * 26, 0, Math.PI * 2); ctx.stroke();
+      } else if (p.type === 'heart') {
         const s = R * 0.12 * p.s * Math.min(1, p.life * 4);
         heartPath(0, 0, s);
         ctx.fillStyle = '#ff7fa3'; ctx.fill();
@@ -962,7 +1129,7 @@
         ctx.beginPath(); ctx.arc(-s * 0.4, -s * 0.45, s * 0.15, 0, Math.PI * 2); ctx.fill();
       } else if (p.type === 'z') {
         ctx.fillStyle = '#b28ad6';
-        ctx.font = `700 ${Math.round(R * (0.14 + p.life * 0.05))}px -apple-system,sans-serif`;
+        ctx.font = font('z', Math.round(R * (0.14 + p.life * 0.05)), '-apple-system,sans-serif', '700 ');
         ctx.fillText('z', 0, 0);
       } else {
         const s = R * 0.06 * p.s;
@@ -980,6 +1147,7 @@
   }
 
   // ---------- 主循环 ----------
+  const COL_KEYS = ['base', 'light', 'dark', 'cheek'];
   let last = now(), acc = 0, zTimer = 0, T = 0;
   const STEP = 1 / 240;
   function frame() {
@@ -991,8 +1159,8 @@
     // 颜色渐变
     const f = FLAVORS[flavorIdx];
     const k = 1 - Math.exp(-dt * 6);
-    for (const key of ['base', 'light', 'dark', 'cheek']) {
-      const tg = hex2rgb(f[key]);
+    for (const key of COL_KEYS) {
+      const tg = f.rgb[key];
       for (let j = 0; j < 3; j++) col[key][j] += (tg[j] - col[key][j]) * k;
     }
 
@@ -1003,7 +1171,7 @@
     if (blinking > 0) blinking -= dt;
     lookX += (lookTX - lookX) * Math.min(1, dt * 6);
     lookY += (lookTY - lookY) * Math.min(1, dt * 6);
-    if (pointers.size === 0) { lookTX *= 0.995; lookTY *= 0.995; }
+    if (pointers.size === 0) { const dk = Math.pow(0.995, dt * 60); lookTX *= dk; lookTY *= dk; }
 
     // 打瞌睡
     const idle = (tnow - lastInteract) / 1000;
@@ -1022,7 +1190,7 @@
     // 舒服度缓慢衰减
     if (comfort > 0 && pointers.size === 0) {
       comfort = Math.max(0, comfort - dt * 0.25);
-      meterEl.style.width = (comfort / COMFORT_MAX * 100).toFixed(1) + '%';
+      setMeter();
     }
 
     acc += dt;

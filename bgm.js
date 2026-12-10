@@ -85,14 +85,24 @@
     a.addEventListener('ended', function () { if (i === cur) next(); });
   });
 
+  // iPhone：让声音在静音拨片打开时也能播放（游戏里有自己的 🔇 按钮）
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+
+  function wake() {
+    // iOS 上 AudioContext 可能是 suspended / interrupted（来电、锁屏后），每次手势都尝试恢复
+    if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') { var r = ctx.resume(); if (r && r.catch) r.catch(function () {}); }
+    var a = players[cur];
+    if (started && a.paused && !document.hidden && !fading) { var p = a.play(); if (p && p.catch) p.catch(function () {}); }
+  }
   function start() {
-    if (started) return;
+    if (started) { wake(); return; }
     started = true;
     setupGraph();
-    if (ctx && ctx.state === 'suspended') ctx.resume();
+    wake();
     playOn(players[cur], list[idx]);
   }
-  ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function (ev) {
+  // iOS Safari / Chrome 只认 touchend / pointerup / click / keydown 为可播放手势（按下那一刻不算）
+  ['touchend', 'pointerup', 'keydown', 'click'].forEach(function (ev) {
     window.addEventListener(ev, start, { capture: true, passive: true });
   });
 
@@ -101,8 +111,10 @@
     var a = players[cur];
     if (!started) return;
     if (document.hidden) a.pause();
-    else { if (ctx && ctx.state === 'suspended') ctx.resume(); var p = a.play(); if (p && p.catch) p.catch(function () {}); }
+    else wake();
   });
+  // iOS 从后台返回（bfcache）时也恢复
+  window.addEventListener('pageshow', function (e) { if (e.persisted && started) wake(); });
 
   function setMuted(m) {
     muted = !!m;

@@ -2,14 +2,25 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="暖暖小游戏">
+<meta name="theme-color" content="#ffe3ec">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <title>暖暖小游戏屋 💗</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+  html{background:#ffe3ec;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
   body{
     min-height:100vh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
     background:linear-gradient(160deg,#ffe3ec 0%,#fff1e0 55%,#ffeef6 100%);
-    color:#7a3e55;overflow-x:hidden;padding:28px 18px 40px;
+    color:#7a3e55;overflow-x:hidden;
+    padding:calc(var(--sat) + 22px) calc(var(--sar) + 16px) calc(var(--sab) + 28px) calc(var(--sal) + 16px);
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   }
   .float{position:fixed;font-size:26px;opacity:.35;pointer-events:none;animation:up linear infinite}
   @keyframes up{from{transform:translateY(110vh) rotate(0)}to{transform:translateY(-15vh) rotate(360deg)}}
@@ -20,19 +31,24 @@
        box-shadow:0 4px 14px rgba(224,86,127,.15);font-size:14px;min-height:36px;transition:opacity .4s}
   .grid{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;position:relative;z-index:1}
   a.card{
-    display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;
+    display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;min-height:92px;touch-action:manipulation;
     background:rgba(255,255,255,.85);border-radius:24px;padding:18px;
     box-shadow:0 8px 22px rgba(224,86,127,.14);transition:transform .2s,box-shadow .2s;
     animation:pop .5s backwards;
   }
-  a.card:hover,a.card:active{transform:translateY(-4px) scale(1.02);box-shadow:0 12px 28px rgba(224,86,127,.25)}
+  @media (hover:hover){a.card:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 12px 28px rgba(224,86,127,.25)}}
+  a.card:active{transform:scale(.97);box-shadow:0 4px 12px rgba(224,86,127,.2);transition-duration:.08s}
   @keyframes pop{from{opacity:0;transform:scale(.8)}}
   .icon{font-size:42px;width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:20px}
   .t{font-size:18px;font-weight:700;color:#d94c76}
-  .d{font-size:13px;margin-top:4px;opacity:.8;line-height:1.45}
+  .d{font-size:14px;margin-top:4px;opacity:.8;line-height:1.45}
   .tips{max-width:760px;margin:26px auto 0;background:rgba(255,255,255,.7);border-radius:20px;padding:16px 18px;font-size:13.5px;line-height:1.8;position:relative;z-index:1}
   .tips b{color:#d94c76}
-  footer{text-align:center;margin-top:18px;font-size:12px;opacity:.6;position:relative;z-index:1}
+  .a2hs{display:none;max-width:760px;margin:16px auto 0;background:#fff;border-radius:18px;padding:12px 16px;font-size:14px;line-height:1.6;box-shadow:0 4px 14px rgba(224,86,127,.12);position:relative;z-index:1}
+  .a2hs b{color:#d94c76}
+  .a2hs button{float:right;border:0;background:none;font-size:18px;color:#c0809a;width:44px;height:44px;margin:-10px -12px 0 0;touch-action:manipulation}
+  @media (prefers-reduced-motion:reduce){.float{display:none}a.card{animation:none}}
+  footer{text-align:center;margin-top:18px;font-size:13px;opacity:.7;position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -45,7 +61,7 @@
 <div class="grid">
   <a class="card" href="bubble.html" style="animation-delay:.05s">
     <div class="icon" style="background:#ffd9e6">🫧</div>
-    <div><div class="t">捏捏泡泡纸</div><div class="d">啵啵啵～无限泡泡随便捏，手指划过全爆光</div></div>
+    <div><div class="t">捏捏泡泡纸</div><div class="d">啵啵啵～手指划过，泡泡全爆光</div></div>
   </a>
   <a class="card" href="monster.html" style="animation-delay:.12s">
     <div class="icon" style="background:#ffe2cc">👾</div>
@@ -57,11 +73,11 @@
   </a>
   <a class="card" href="catch.html" style="animation-delay:.26s">
     <div class="icon" style="background:#fff0c9">🍵</div>
-    <div><div class="t">接住暖暖</div><div class="d">帮小猫接住红糖水和暖宝宝，躲开冰淇淋</div></div>
+    <div><div class="t">接住暖暖</div><div class="d">帮小猫接住红糖水和暖宝宝～</div></div>
   </a>
   <a class="card" href="squishy.html" style="animation-delay:.33s">
     <div class="icon" style="background:#e8f7dc">🍡</div>
-    <div><div class="t">揉揉软团子</div><div class="d">Q弹麻薯团子随便捏、随便拉，咕叽咕叽～</div></div>
+    <div><div class="t">揉揉软团子</div><div class="d">Q弹麻薯团子，咕叽咕叽随便揉</div></div>
   </a>
 </div>
 
@@ -69,12 +85,20 @@
   💡 <b>小贴士</b>：喝点温水、用热水袋敷敷小肚子、蜷起来侧躺一会儿，都可能让你舒服一点。<br>
   ⚠️ 如果疼得特别厉害、突然比平时痛很多，或者影响到日常生活，记得去看医生哦，不要硬扛 💗
 </div>
+<div class="a2hs" id="a2hs"><button aria-label="关闭" id="a2hsX">✕</button>📲 <b>小技巧</b>：点 Safari 底部的 <b>分享</b> 按钮 → <b>添加到主屏幕</b>，下次一点就能全屏玩～</div>
 <footer>做给辛苦的你 · 每一次都会过去的</footer>
 
 <script>
   const words=["抱抱你 🤗","你已经很勇敢啦 💪","疼痛快快走开～ 🌈","今天也要对自己好一点 🍰","喝口温水吧 ☕","你值得被温柔对待 💗","过两天就好啦 🌷","辛苦啦，摸摸头 🫶"];
   const hug=document.getElementById('hug');let i=0;
   setInterval(()=>{hug.style.opacity=0;setTimeout(()=>{i=(i+1)%words.length;hug.textContent=words[i];hug.style.opacity=1},400)},3200);
+  // iPhone Safari 且未添加到主屏幕时，提示一次
+  const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  let seen=false;try{seen=localStorage.getItem('nuannuan-a2hs')==='1'}catch(e){}
+  if(isIOS&&!standalone&&!seen){document.getElementById('a2hs').style.display='block';}
+  document.getElementById('a2hsX').onclick=()=>{document.getElementById('a2hs').style.display='none';try{localStorage.setItem('nuannuan-a2hs','1')}catch(e){}};
+  document.addEventListener('gesturestart',e=>e.preventDefault());
   const em=["💗","🌸","✨","🍓","🎀","☁️","🍑"];
   for(let k=0;k<14;k++){const s=document.createElement('div');s.className='float';s.textContent=em[k%em.length];
     s.style.left=(Math.random()*100)+'vw';s.style.animationDuration=(12+Math.random()*14)+'s';s.style.animationDelay=(-Math.random()*20)+'s';

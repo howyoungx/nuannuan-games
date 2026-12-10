@@ -3,166 +3,243 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffd6e0">
+<meta name="apple-mobile-web-app-title" content="暖暖小游戏">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="data:,">
 <title>🎈 呼吸小气球</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: #ffe9ec;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-    color: #8a4b5c;
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --ink: #9a5368;
+    --accent: #d4567c;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    margin: 0; padding: 0;
+    position: fixed; inset: 0;
+    width: 100%; height: 100%; height: 100dvh;
+    overflow: hidden;
     overscroll-behavior: none;
+    background: #ffd6e0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
     touch-action: manipulation;
   }
   #game {
     position: fixed; inset: 0; width: 100%; height: 100%;
     touch-action: none; display: block; cursor: pointer;
   }
+  #safeProbe {
+    position: fixed; top: var(--sat); bottom: var(--sab); left: var(--sal); right: var(--sar);
+    pointer-events: none; visibility: hidden; z-index: -1;
+  }
+  button { font: inherit; touch-action: manipulation; }
+
+  /* ---------- 顶部：返回 / 计数 / 静音 ---------- */
   .topbar {
     position: fixed; top: 0; left: 0; right: 0;
-    display: flex; justify-content: space-between; align-items: center;
-    padding: calc(10px + env(safe-area-inset-top)) 12px 0 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: calc(var(--sat) + 8px) calc(var(--sar) + 12px) 0 calc(var(--sal) + 12px);
     pointer-events: none; z-index: 10;
   }
   .pill {
     pointer-events: auto;
-    background: rgba(255, 250, 244, 0.88);
-    border: 2px solid #ffd3dc;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; min-width: 44px;
+    background: rgba(255, 250, 244, 0.92);
+    border: 2px solid #ffc9d5;
     border-radius: 999px;
-    padding: 7px 14px;
-    font-size: 15px; font-weight: 600; color: #c0607a;
+    padding: 0 16px;
+    font-size: 16px; font-weight: 700; color: #b8506e;
     text-decoration: none;
     box-shadow: 0 4px 12px rgba(230, 140, 160, 0.22);
     cursor: pointer;
-    transition: transform .15s ease;
-    touch-action: manipulation;
+    transition: transform .12s ease, background .12s;
   }
-  .pill:active { transform: scale(0.93); }
-  #mute { font-size: 19px; padding: 5px 11px; line-height: 1.2; }
-  .title {
-    position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%;
-    transform: translateX(-50%);
-    font-size: 17px; font-weight: 700; color: #c0607a;
-    pointer-events: none; z-index: 9; white-space: nowrap;
-    text-shadow: 0 2px 0 rgba(255,255,255,.7);
+  .pill:active, .pill.press { transform: scale(0.92); background: #ffe6ec; }
+  #mute { font-size: 20px; padding: 0; width: 48px; line-height: 1; }
+  .count {
+    pointer-events: none;
+    display: inline-flex; align-items: baseline; gap: 2px;
+    font-size: 15px; font-weight: 600; color: var(--ink);
+    background: rgba(255, 250, 244, 0.85);
+    padding: 7px 14px; border-radius: 999px;
+    box-shadow: 0 3px 10px rgba(230, 140, 160, 0.16);
+    white-space: nowrap;
   }
-  .hud {
-    position: fixed; top: calc(58px + env(safe-area-inset-top)); left: 0; right: 0;
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-    pointer-events: none; z-index: 9;
-  }
+  .count b { color: var(--accent); font-size: 19px; margin: 0 2px; }
+
+  /* ---------- 底部：提示文字 + 模式切换 ---------- */
   .modes {
-    pointer-events: auto; display: flex; gap: 4px;
-    background: rgba(255,250,244,.85); border-radius: 999px; padding: 4px;
-    box-shadow: 0 4px 12px rgba(230,140,160,.2); border: 2px solid #ffe0e6;
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--sab) + 10px);
+    display: flex; gap: 8px; padding: 5px;
+    background: rgba(255,250,244,.9); border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(230,140,160,.22); border: 2px solid #ffd9e1;
+    z-index: 10; white-space: nowrap;
   }
   .modes button {
-    border: none; background: transparent; color: #c98799;
-    font: inherit; font-size: 14px; font-weight: 600;
-    padding: 6px 14px; border-radius: 999px; cursor: pointer;
-    transition: background .25s, color .25s, transform .15s;
-    touch-action: manipulation;
+    border: none; background: transparent; color: #a35a70;
+    font-size: 15px; font-weight: 700;
+    min-height: 46px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+    transition: background .2s, color .2s, transform .12s;
   }
-  .modes button.on { background: linear-gradient(135deg, #ffb3c4, #ffc9a8); color: #fff; box-shadow: 0 2px 8px rgba(255,150,170,.4); }
-  .modes button:active { transform: scale(.94); }
-  .count {
-    font-size: 14px; color: #b86f84; background: rgba(255,255,255,.6);
-    padding: 4px 12px; border-radius: 999px;
-  }
-  .count b { color: #e2708e; font-size: 16px; }
+  .modes button.on { background: linear-gradient(135deg, #ff8fab, #ffb08a); color: #fff; box-shadow: 0 2px 8px rgba(255,130,160,.4); }
+  .modes button:active, .modes button.press { transform: scale(.93); }
+  .modes button:not(.on):active, .modes button:not(.on).press { background: #ffe6ec; }
+
   .prompt {
-    position: fixed; left: 0; right: 0;
-    bottom: calc(18% + env(safe-area-inset-bottom));
+    position: fixed;
+    left: calc(var(--sal) + 16px); right: calc(var(--sar) + 16px);
+    bottom: calc(var(--sab) + 10px + 60px + 14px);
     text-align: center; pointer-events: none; z-index: 9;
   }
   #phase {
-    font-size: 30px; font-weight: 800; color: #e07493;
-    letter-spacing: 3px;
-    text-shadow: 0 3px 0 #fff, 0 6px 14px rgba(240,140,165,.35);
-    transition: opacity .4s;
+    font-size: 30px; font-weight: 800; color: var(--accent);
+    letter-spacing: 3px; line-height: 1.2;
+    text-shadow: 0 2px 0 #fff, 0 0 10px rgba(255,255,255,.9);
   }
   #sub {
-    margin-top: 8px; font-size: 15px; color: #b77d8e; opacity: .95;
+    margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--ink);
+    min-height: 1.45em; text-wrap: balance;
+    text-shadow: 0 1px 0 rgba(255,255,255,.8);
   }
+  /* 小贴士 / 鼓励：在提示文字上方，不挡气球 */
   .toast {
-    position: fixed; left: 50%; bottom: calc(6% + env(safe-area-inset-bottom));
-    transform: translate(-50%, 20px); opacity: 0;
-    background: rgba(255,250,244,.95); color: #b5687e;
-    border: 2px dashed #ffc7d3; border-radius: 18px;
-    padding: 9px 16px; font-size: 14px; width: max-content; max-width: 88vw; text-align: center; line-height: 1.5;
+    position: absolute; left: 50%; bottom: calc(100% + 12px);
+    transform: translate(-50%, 10px); opacity: 0;
+    background: rgba(255,250,244,.96); color: #9a4d64;
+    border: 2px dashed #ffbccb; border-radius: 18px;
+    padding: 8px 16px; font-size: 15px; width: max-content; max-width: min(88vw, 360px);
+    text-align: center; line-height: 1.45; text-wrap: balance;
     box-shadow: 0 6px 16px rgba(230,140,160,.22);
-    transition: opacity .6s, transform .6s; pointer-events: none; z-index: 11;
+    transition: opacity .5s, transform .5s; pointer-events: none;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
-  #celebrate {
-    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: rgba(255, 228, 233, 0.45);
-    z-index: 20; opacity: 0; pointer-events: none; transition: opacity .5s;
-    padding: 20px;
+
+  /* 首次手势提示 */
+  .hint {
+    position: fixed; left: 50%; top: 60%;
+    transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255,250,244,.95); color: #9a4d64;
+    border: 2px solid #ffc9d5; border-radius: 999px;
+    padding: 8px 16px; font-size: 15px; font-weight: 700; white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(230,140,160,.25);
+    opacity: 0; transition: opacity .6s; pointer-events: none; z-index: 9;
   }
-  #celebrate.show { opacity: 1; pointer-events: auto; }
+  .hint.show { opacity: 1; }
+  .hint .finger { display: inline-block; font-size: 20px; animation: tap 1.2s ease-in-out infinite; }
+  @keyframes tap { 0%,100% { transform: translateY(0) scale(1); } 45% { transform: translateY(4px) scale(.88); } }
+
+  /* ---------- 弹层 ---------- */
+  .overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 220, 228, 0.55);
+    z-index: 20; opacity: 0; pointer-events: none; transition: opacity .4s;
+    padding: calc(var(--sat) + 12px) calc(var(--sar) + 20px) calc(var(--sab) + 12px) calc(var(--sal) + 20px);
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
   .card {
     background: linear-gradient(180deg, #fffaf3, #ffeef1);
-    border-radius: 28px; padding: 26px 24px 22px; max-width: 340px; width: 100%;
-    text-align: center; border: 3px solid #ffd0db;
+    border-radius: 28px; padding: 24px 22px 22px; max-width: 340px; width: 100%;
+    text-align: center; border: 3px solid #ffc9d5;
     box-shadow: 0 14px 40px rgba(220,120,150,.3);
-    transform: scale(.7); transition: transform .5s cubic-bezier(.34,1.56,.64,1);
+    transform: scale(.8); transition: transform .45s cubic-bezier(.34,1.56,.64,1);
   }
-  #celebrate.show .card { transform: scale(1); }
-  .card .big { font-size: 54px; animation: bob 1.8s ease-in-out infinite; display: inline-block; }
-  .card h2 { margin: 8px 0 6px; font-size: 22px; color: #e07493; }
-  .card p { margin: 6px 0 16px; font-size: 15px; line-height: 1.7; color: #a46a7b; }
+  .overlay.show .card { transform: scale(1); }
+  .card .big { font-size: 52px; line-height: 1.1; animation: bob 1.8s ease-in-out infinite; display: inline-block; }
+  .card h2 { margin: 8px 0 8px; font-size: 22px; color: var(--accent); }
+  .card p { margin: 0 0 18px; font-size: 15px; line-height: 1.65; color: #8f4f62; }
+  .card p b { color: var(--accent); }
   .card button {
-    border: none; font: inherit; font-size: 16px; font-weight: 700; color: #fff;
-    background: linear-gradient(135deg, #ff9fb6, #ffbf94);
-    padding: 11px 26px; border-radius: 999px; cursor: pointer;
-    box-shadow: 0 6px 14px rgba(255,140,160,.4);
-    touch-action: manipulation; transition: transform .15s;
+    border: none; font-size: 18px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, #ff8fab, #ffb08a);
+    min-height: 54px; width: 100%; max-width: 260px;
+    padding: 0 26px; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 6px 14px rgba(255,130,160,.4);
+    transition: transform .12s, filter .12s;
+    text-shadow: 0 1px 2px rgba(200,80,110,.35);
   }
-  .card button:active { transform: scale(.94); }
+  .card button:active, .card button.press { transform: scale(.94); filter: brightness(.95); }
   @keyframes bob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
-  @media (max-height: 560px) {
-    .title { display: none; }
-    .hud { top: calc(10px + env(safe-area-inset-top)); flex-direction: row; justify-content: center; gap: 6px; }
-    .modes button { font-size: 13px; padding: 5px 10px; }
-    .count { font-size: 12px; }
-    .count b { font-size: 14px; }
-    #phase { font-size: 22px; letter-spacing: 2px; }
-    #sub { font-size: 13px; margin-top: 4px; }
-    .prompt { bottom: calc(10px + env(safe-area-inset-bottom)); }
-    .toast { bottom: auto; top: calc(58px + env(safe-area-inset-top)); }
+
+  /* ---------- 横屏：左侧文字，右下模式切换，中间气球 ---------- */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .prompt {
+      left: calc(var(--sal) + 14px); right: auto; bottom: auto;
+      top: 50%; transform: translateY(-50%);
+      width: 220px;
+    }
+    #phase { font-size: 26px; letter-spacing: 2px; }
+    #sub { font-size: 15px; }
+    .toast { bottom: auto; top: calc(100% + 12px); left: 50%; max-width: 220px; transform: translate(-50%, -10px); }
+    .toast.show { transform: translate(-50%, 0); }
+    .modes {
+      left: auto; transform: none;
+      right: calc(var(--sar) + 12px); bottom: calc(var(--sab) + 10px);
+      flex-direction: column; border-radius: 26px;
+    }
+    .modes button { border-radius: 20px; }
+    .card { padding: 16px 20px 16px; max-width: 400px; }
+    .card .big { font-size: 38px; }
+    .card h2 { margin: 4px 0 6px; font-size: 20px; }
+    .card p { margin-bottom: 12px; line-height: 1.55; }
+    .card button { min-height: 48px; }
   }
-  @media (max-height: 560px) and (max-width: 600px) {
-    .hud { top: calc(56px + env(safe-area-inset-top)); }
+  @media (prefers-reduced-motion: reduce) {
+    .card .big, .hint .finger { animation: none; }
+    .overlay, .card, .toast { transition-duration: .01s; }
   }
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="呼吸小气球游戏区域"></canvas>
+<div id="safeProbe"></div>
 
 <div class="topbar">
   <a class="pill" href="index.html">← 返回</a>
+  <div class="count" aria-live="polite">深呼吸 <b id="cnt">0</b><span id="goal">/ 5</span></div>
   <button class="pill" id="mute" aria-label="静音切换">🔊</button>
-</div>
-<div class="title">🎈 呼吸小气球</div>
-
-<div class="hud">
-  <div class="modes">
-    <button id="mManual" class="on">🤲 按住呼吸</button>
-    <button id="mAuto">🌙 自动引导</button>
-  </div>
-  <div class="count">已完成 <b id="cnt">0</b> 次深呼吸 · 今日目标 5 次</div>
 </div>
 
 <div class="prompt">
+  <div class="toast" id="toast"></div>
   <div id="phase">准备好啦～</div>
   <div id="sub">按住屏幕吸气，松开慢慢呼气 🌸</div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="modes">
+  <button id="mManual" class="on">🤲 按住呼吸</button>
+  <button id="mAuto">🌙 自动引导</button>
+</div>
 
-<div id="celebrate">
+<div class="hint" id="hint"><span class="finger">👆</span>按住屏幕吸气 · 松开呼气</div>
+
+<div class="overlay show" id="intro">
+  <div class="card">
+    <div class="big">🎈</div>
+    <h2>呼吸小气球</h2>
+    <p><b>按住</b>屏幕吸气，小气球慢慢鼓起来<br><b>松开</b>慢慢呼气，把不舒服都吹走<br>完成 5 次深呼吸有小惊喜哦 🌸</p>
+    <button id="startBtn">开始呼吸 💗</button>
+  </div>
+</div>
+
+<div class="overlay" id="celebrate">
   <div class="card">
     <div class="big">🎉</div>
     <h2 id="celTitle">你做到啦！</h2>
@@ -177,9 +254,26 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
-  const phaseEl = $('phase'), subEl = $('sub'), cntEl = $('cnt'), toastEl = $('toast');
+  const phaseEl = $('phase'), subEl = $('sub'), cntEl = $('cnt'), goalEl = $('goal'), toastEl = $('toast'), hintEl = $('hint');
 
+  const rmQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let reduceMotion = !!(rmQuery && rmQuery.matches);
+  if (rmQuery) {
+    const onRM = () => { reduceMotion = rmQuery.matches; };
+    if (rmQuery.addEventListener) rmQuery.addEventListener('change', onRM);
+    else if (rmQuery.addListener) rmQuery.addListener(onRM);
+  }
+
+  // ---------- 尺寸 & 安全区 ----------
   let W = 0, H = 0, DPR = 1;
+  const SAFE = { t: 0, b: 0, l: 0, r: 0 };
+  function readSafe() {
+    const p = $('safeProbe').getBoundingClientRect();
+    SAFE.t = Math.max(0, p.top);
+    SAFE.l = Math.max(0, p.left);
+    SAFE.b = Math.max(0, H - p.bottom);
+    SAFE.r = Math.max(0, W - p.right);
+  }
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth; H = window.innerHeight;
@@ -188,23 +282,51 @@
     canvas.style.width = W + 'px';
     canvas.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    readSafe();
+    const oldCx = LAYOUT.cx, oldCy = LAYOUT.cy;
     computeLayout();
+    // 旋转后让正在飘的小气球跟着新的气球区域走，避免穿过横屏左侧的提示文字
+    if (oldCx) floaters.forEach(f => { f.x += LAYOUT.cx - oldCx; f.y += LAYOUT.cy - oldCy; });
     initClouds();
+    buildSky();
+    spriteCache.clear();
   }
-  // 根据 HUD 和底部文字的位置，计算气球区域，避免与文字重叠
-  const LAYOUT = { cy: 0, base: 60 };
+  let resizeTimer = 0;
+  function scheduleResize() {
+    resize();
+    clearTimeout(resizeTimer);
+    // iOS 旋转后尺寸/安全区有时会晚一点才稳定，再量一次
+    resizeTimer = setTimeout(resize, 250);
+  }
+
+  // 根据顶部栏、底部文字和模式按钮的位置，计算气球区域，避免与 UI 和灵动岛重叠
+  const LAYOUT = { cx: 0, cy: 0, base: 60 };
+  const TOAST_RESERVE = 58; // 竖屏时为气球上方的小贴士预留的高度
   function computeLayout() {
-    const hudEl = document.querySelector('.hud'), promptEl = document.querySelector('.prompt');
-    let top = H * 0.2, bot = H * 0.78;
-    try {
-      top = hudEl.getBoundingClientRect().bottom + 14;
-      bot = promptEl.getBoundingClientRect().top - 12;
-    } catch (_) {}
-    if (bot - top < 90) { top = H * 0.15; bot = H * 0.85; }
+    const top0 = document.querySelector('.topbar').getBoundingClientRect().bottom;
+    const promptR = document.querySelector('.prompt').getBoundingClientRect();
+    const modesR = document.querySelector('.modes').getBoundingClientRect();
+    const landscape = W > H && H <= 520;
+    let top = Math.max(top0, SAFE.t) + 12;
+    let bot, left = SAFE.l + 8, right = W - SAFE.r - 8;
+    if (landscape) {
+      bot = H - SAFE.b - 10;
+      left = Math.max(left, promptR.right + 8);
+      right = Math.min(right, modesR.left - 8);
+    } else {
+      bot = promptR.top - TOAST_RESERVE - 6;
+    }
+    if (bot - top < 120) { top = Math.max(SAFE.t + 10, H * 0.12); bot = H * 0.85; }
+    if (right - left < 160) { left = SAFE.l; right = W - SAFE.r; }
     const avail = bot - top;
-    // 圆环半径 = base * 1.42，要完整放进可用区域
-    LAYOUT.base = Math.max(28, Math.min(W * 0.24, H * 0.2, 150, (avail / 2 - 10) / 1.42, (W / 2 - 14) / 1.42));
+    LAYOUT.cx = (left + right) / 2;
+    const halfW = (right - left) / 2;
+    // 圆环半径 = base * 1.42（+ 线宽），要完整放进可用区域
+    LAYOUT.base = Math.max(28, Math.min(W * 0.29, 150, (avail / 2 - 10) / 1.42, (halfW - 8) / 1.42));
     LAYOUT.cy = top + avail / 2;
+    // 手势提示放在气球下面、圆环里面
+    hintEl.style.left = LAYOUT.cx + 'px';
+    hintEl.style.top = (LAYOUT.cy + LAYOUT.base * 1.05) + 'px';
   }
 
   // ---------- 文案 ----------
@@ -217,7 +339,7 @@
   const TIPS = [
     '💡 记得喝点温水哦～', '💡 热敷小肚子会舒服一点', '💡 累了就躺一会儿，不用逞强',
     '💡 把肩膀放下来，松一松下巴', '💡 穿暖和一点，别让肚肚着凉', '💡 想哭也没关系，我在这儿',
-    '💡 蜷成小虾米的姿势也许会舒服些', '💡 如果疼得厉害，记得告诉身边的人或看医生哦'
+    '💡 蜷成小虾米的姿势也许会舒服些', '💡 疼得厉害记得告诉身边的人或看医生哦'
   ];
   const WARM = [
     '五次深呼吸完成！你的身体正在被你温柔地照顾着，真的好棒 💗',
@@ -232,18 +354,23 @@
   try { muted = localStorage.getItem('nuannuan-muted') === '1'; } catch (e) {}
   $('mute').textContent = muted ? '🔇' : '🔊';
   let pad = null;
-  function initAudio() {
-    if (actx) { if (actx.state === 'suspended') actx.resume().catch(() => {}); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    try {
-      actx = new AC();
-      master = actx.createGain();
-      master.gain.value = muted ? 0 : 0.6;
-      master.connect(actx.destination);
-      buildPad();
-    } catch (e) { actx = null; }
+  // create=true 只在 touchend / pointerup / click 里调用（iOS 只认这些为有效手势）
+  function ensureAudio(create) {
+    if (!actx) {
+      if (!create) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        actx = new AC();
+        master = actx.createGain();
+        master.gain.value = muted ? 0 : 0.6;
+        master.connect(actx.destination);
+        buildPad();
+      } catch (e) { actx = null; master = null; pad = null; return; }
+    }
+    if (actx.state !== 'running') { try { actx.resume().catch(() => {}); } catch (e) {} }
   }
+  const audioOK = () => actx && actx.state === 'running';
   function buildPad() {
     const filt = actx.createBiquadFilter();
     filt.type = 'lowpass'; filt.frequency.value = 900; filt.Q.value = 0.5;
@@ -288,7 +415,7 @@
     pad.g.gain.linearRampToValueAtTime(vol, t + time);
   }
   function chime(freqs, dur = 1.2, vol = 0.12) {
-    if (!actx) return;
+    if (!audioOK()) return;
     const t = actx.currentTime;
     freqs.forEach((f, i) => {
       const o = actx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
@@ -301,8 +428,9 @@
       o.start(st); o.stop(st + dur + 0.05);
     });
   }
+  let noiseBuf = null;
   function popSound() {
-    if (!actx) return;
+    if (!audioOK()) return;
     const t = actx.currentTime;
     // 柔和的“啵”
     const o = actx.createOscillator(); o.type = 'sine';
@@ -313,17 +441,20 @@
     g.gain.exponentialRampToValueAtTime(0.25, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.2);
-    // 一点点空气声
-    const len = Math.floor(actx.sampleRate * 0.08);
-    const buf = actx.createBuffer(1, len, actx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const n = actx.createBufferSource(); n.buffer = buf;
+    // 一点点空气声（噪声缓存复用）
+    if (!noiseBuf) {
+      const len = Math.floor(actx.sampleRate * 0.08);
+      noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    const n = actx.createBufferSource(); n.buffer = noiseBuf;
     const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 0.8;
     const ng = actx.createGain(); ng.gain.value = 0.08;
     n.connect(f); f.connect(ng); ng.connect(master); n.start(t);
     setTimeout(() => chime([1320, 1760], 0.5, 0.05), 60);
   }
+  const tapSound = () => chime([880], 0.35, 0.05);
   $('mute').addEventListener('click', (e) => {
     e.stopPropagation();
     e.currentTarget.blur();
@@ -331,7 +462,7 @@
     $('mute').textContent = muted ? '🔇' : '🔊';
     try { localStorage.setItem('nuannuan-muted', muted ? '1' : '0'); } catch (err) {}
     if (window.BGM) BGM.setMuted(muted);
-    initAudio();
+    ensureAudio(true);
     if (actx && master) {
       const t = actx.currentTime;
       master.gain.cancelScheduledValues(t);
@@ -355,11 +486,16 @@
   let phaseProgress = 0; // 圆环进度
   let squish = 0; // 弹性
   let time = 0;
-  let paused = false; // 庆祝时
+  let paused = true; // 开始弹层 / 庆祝时
+  let started = false;
 
   function setPrompt(p, s) {
     if (phaseEl.textContent !== p) phaseEl.textContent = p;
     if (s !== undefined && subEl.textContent !== s) subEl.textContent = s;
+  }
+  function renderCount() {
+    cntEl.textContent = breaths;
+    goalEl.textContent = breaths < 5 ? '/ 5' : ' 次 ✨';
   }
 
   function setMode(m) {
@@ -371,17 +507,25 @@
     holding = false; pendingBreath = false; manualPhase = 'idle';
     autoT = 0; autoPhase = '';
     padVol(0, 0.8);
+    hideHint();
     if (m === 'manual') setPrompt('准备好啦～', '按住屏幕吸气，松开慢慢呼气 🌸');
-    else setPrompt('跟着小气球', '吸气 4 秒 · 屏息 4 秒 · 呼气 6 秒 🌙');
+    else setPrompt('跟着小气球', '吸气 4 秒 · 屏住 4 秒 · 呼气 6 秒 🌙');
   }
-  $('mManual').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); initAudio(); setMode('manual'); });
-  $('mAuto').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); initAudio(); setMode('auto'); });
+  $('mManual').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); ensureAudio(true); tapSound(); setMode('manual'); });
+  $('mAuto').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); ensureAudio(true); tapSound(); setMode('auto'); });
+
+  // 按钮按下即时反馈（iOS 上 :active 有时不触发）
+  document.querySelectorAll('button, .pill').forEach(b => {
+    b.addEventListener('pointerdown', () => b.classList.add('press'));
+    const off = () => b.classList.remove('press');
+    b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
+  });
 
   // ---------- 场景元素 ----------
   let clouds = [];
   function initClouds() {
     const n = Math.max(4, Math.round(W / 220));
-    if (clouds.length === n) return;
+    if (clouds.length === n) { clouds.forEach(c => { if (c.y > H * 0.85) c.y = H * (0.08 + Math.random() * 0.75); }); return; }
     clouds = [];
     for (let i = 0; i < n; i++) {
       clouds.push({
@@ -397,29 +541,33 @@
   const floaters = [];
   const confetti = [];
   const sparkles = [];
+  const ripples = [];
+  const MAX_CONFETTI = 240, MAX_SPARKLES = 60, MAX_FLOATERS = 14;
 
   function releaseBalloon() {
     const r = mainRadius();
+    const msg = pick(CHEERS);
     floaters.push({
-      x: W / 2 + (Math.random() - 0.5) * 40,
-      y: LAYOUT.cy - r * 0.3,
+      x: LAYOUT.cx + (Math.random() - 0.5) * 40,
+      y: LAYOUT.cy - r * 0.95,
       r: Math.min(34, 22 + Math.random() * 10) * Math.min(1.2, Math.max(0.85, W / 420)),
       vy: 28 + Math.random() * 14,
       ph: Math.random() * Math.PI * 2,
       sw: 14 + Math.random() * 16,
       bx: 0,
       c: pick(COLORS),
-      msg: pick(CHEERS),
+      msg, label: makeLabel(msg),
       born: time,
       face: (Math.random() * 3) | 0
     });
-    if (floaters.length > 18) floaters.shift();
+    if (floaters.length > MAX_FLOATERS) floaters.shift();
   }
 
   function burst(x, y, n, colors) {
+    if (reduceMotion) n = Math.ceil(n * 0.4);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
-      const sp = 80 + Math.random() * 260;
+      const sp = (reduceMotion ? 50 : 80) + Math.random() * (reduceMotion ? 120 : 260);
       confetti.push({
         x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120,
         rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12,
@@ -429,21 +577,22 @@
         shape: Math.random() < 0.3 ? 'heart' : (Math.random() < 0.5 ? 'circle' : 'rect')
       });
     }
-    if (confetti.length > 500) confetti.splice(0, confetti.length - 500);
+    if (confetti.length > MAX_CONFETTI) confetti.splice(0, confetti.length - MAX_CONFETTI);
   }
 
   function completeBreath() {
     breaths++;
-    cntEl.textContent = breaths;
+    renderCount();
     releaseBalloon();
     chime([523.25, 659.25, 783.99], 1.4, 0.07);
-    for (let i = 0; i < 10; i++) sparkles.push({ x: W / 2 + (Math.random() - .5) * 120, y: LAYOUT.cy + (Math.random() - .5) * 120, t: 0, life: 1 + Math.random() * .6, s: 4 + Math.random() * 6 });
+    for (let i = 0; i < 10; i++) sparkles.push({ x: LAYOUT.cx + (Math.random() - .5) * 120, y: LAYOUT.cy + (Math.random() - .5) * 120, t: 0, life: 1 + Math.random() * .6, s: 4 + Math.random() * 6 });
+    if (sparkles.length > MAX_SPARKLES) sparkles.splice(0, sparkles.length - MAX_SPARKLES);
     if (breaths === 5 && !celebrated) {
       celebrated = true;
       setTimeout(celebrate, 1200);
     } else if (breaths > 5 && breaths % 5 === 0) {
       showToast('又完成 5 次啦！' + pick(CHEERS) + ' 🎈');
-      burst(W / 2, H * 0.35, 40);
+      burst(LAYOUT.cx, LAYOUT.cy - LAYOUT.base, 40);
     }
   }
 
@@ -459,10 +608,29 @@
   }
   $('celBtn').addEventListener('click', e => {
     e.stopPropagation();
+    ensureAudio(true);
     $('celebrate').classList.remove('show');
     paused = false;
     autoT = 0; autoPhase = '';
     if (mode === 'manual') setPrompt('继续陪你～', '按住屏幕吸气，松开慢慢呼气 🌸');
+  });
+
+  // 开始弹层：点击按钮同时解锁音频
+  let hintTimer = 0;
+  function hideHint() { hintEl.classList.remove('show'); clearTimeout(hintTimer); }
+  $('startBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    ensureAudio(true);
+    chime([659.25, 783.99], 0.8, 0.06);
+    $('intro').classList.remove('show');
+    paused = false; started = true;
+    last = performance.now();
+    setTimeout(() => {
+      if (mode !== 'manual' || holding) return;
+      hintEl.classList.add('show');
+      hintTimer = setTimeout(hideHint, 4500);
+    }, 350);
+    nextTip = 20;
   });
 
   let toastTimer = 0;
@@ -472,7 +640,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4200);
   }
-  let nextTip = 18;
+  let nextTip = 20;
 
   // ---------- 输入 ----------
   let activePointer = null;
@@ -483,14 +651,20 @@
       if (time - f.born < 1.6) continue; // 刚放飞时与主气球重叠，先不让它被戳
       const fx = f.x + f.bx, fy = f.y;
       const dx = x - fx, dy = (y - fy) * 0.85;
-      if (dx * dx + dy * dy < (f.r + 14) * (f.r + 14)) return i;
+      const rr = Math.max(f.r + 14, 30); // 至少约 60px 的触控范围
+      if (dx * dx + dy * dy < rr * rr) return i;
     }
     return -1;
   }
+  function addRipple(x, y, big) {
+    ripples.push({ x, y, t: 0, big: !!big });
+    if (ripples.length > 10) ripples.shift();
+  }
   canvas.addEventListener('pointerdown', e => {
     e.preventDefault();
-    initAudio();
+    ensureAudio(false);
     if (paused) return;
+    addRipple(e.clientX, e.clientY);
     const idx = hitFloater(e.clientX, e.clientY);
     if (idx >= 0) {
       const f = floaters[idx];
@@ -501,8 +675,9 @@
       return;
     }
     if (mode === 'auto') {
-      squish = 0.1;
-      if (time - lastAutoHint > 6) { lastAutoHint = time; showToast('跟着圆环和小气球慢慢呼吸就好～ 戳戳飘走的小气球也可以哦 🎈'); }
+      squish = reduceMotion ? 0.04 : 0.1;
+      tapSound();
+      if (time - lastAutoHint > 6) { lastAutoHint = time; showToast('跟着圆环慢慢呼吸就好～ 也可以戳戳飘走的小气球 🎈'); }
       return;
     }
     if (mode === 'manual' && activePointer === null) {
@@ -517,12 +692,20 @@
     if (mode === 'manual') startExhale();
   }
   canvas.addEventListener('pointerup', endPointer);
-  // iOS Safari 有时只在 touchend/click 时才允许启动音频
-  document.addEventListener('touchend', initAudio, { passive: true });
-  document.addEventListener('click', initAudio);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('lostpointercapture', endPointer);
+  // iOS Safari 只在 touchend / click / pointerup 里允许创建或恢复音频
+  const unlock = () => ensureAudio(true);
+  document.addEventListener('touchend', unlock, { passive: true, capture: true });
+  document.addEventListener('pointerup', unlock, { capture: true });
+  document.addEventListener('click', unlock, { capture: true });
+  // 防止长按选字/放大镜/菜单、页面拖动和缩放
+  canvas.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('selectstart', e => e.preventDefault());
   document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('gesturechange', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
 
   // 键盘空格也能用
@@ -531,7 +714,8 @@
     if (e.code !== 'Space') return;
     e.preventDefault();
     if (e.repeat) return;
-    initAudio();
+    ensureAudio(true);
+    if (!started) { $('startBtn').click(); return; }
     if (paused || mode !== 'manual') return;
     spaceDown = true; startInhale();
   });
@@ -545,14 +729,20 @@
 
   let peakSize = 0;
   function startInhale() {
+    hideHint();
     // 如果上一口气已经呼出了一大半，就算完成一次，不必等气球完全瘪下去
-    if (manualPhase === 'out' && pendingBreath && peakSize - size > 0.45) {
-      completeBreath();
+    let missed = false;
+    if (manualPhase === 'out' && pendingBreath) {
+      // 慢慢呼气 2 秒以上（气球瘪下去约 1/3）就算一次，不强求完全瘪下去；
+      // 否则连续呼吸时气球越积越大，之后的呼吸就再也不会被计数
+      if (peakSize - size >= 0.33) completeBreath();
+      else missed = true;
     }
     pendingBreath = false;
     holding = true; manualPhase = 'in'; inhaleTime = 0;
-    squish = 0.12;
-    setPrompt('吸气…', '慢慢地，让空气装满小肚子 🌬️');
+    squish = reduceMotion ? 0.04 : 0.12;
+    setPrompt('吸气…', missed ? '刚才呼气再久一点点就算一次啦～' : '慢慢地，让空气装满小肚子 🌬️');
+    chime([659.25], 0.3, 0.035);
     padTo(330, 0.16, Math.max(0.5, 4 * (1 - size)));
   }
   function startExhale() {
@@ -563,7 +753,7 @@
     padTo(196, 0.12, Math.max(0.6, 6 * size));
   }
 
-  // ---------- 更新 ----------
+  // ---------- 更新（全部基于真实时间 dt，60/120Hz 速度一致） ----------
   function update(dt) {
     time += dt;
     // 云
@@ -606,7 +796,7 @@
         else size = 1 - ease(pt);
         if (autoPhase !== ph.k) {
           autoPhase = ph.k;
-          squish = 0.08;
+          squish = reduceMotion ? 0.03 : 0.08;
           if (ph.k === 'in') { setPrompt('吸气…', '用鼻子慢慢吸，4 秒钟 🌬️'); padTo(220, 0.05, 0.05); padTo(330, 0.16, 4); }
           else if (ph.k === 'hold') { setPrompt('屏住…', '轻轻停一下，感受暖暖的身体'); padTo(330, 0.11, 1.5); }
           else { setPrompt('呼气…', '用嘴巴慢慢吐气，6 秒钟～'); padTo(196, 0.1, 6); setTimeout(() => { if (autoPhase === 'out') padVol(0, 2); }, 4200); }
@@ -636,42 +826,66 @@
       const s = sparkles[i]; s.t += dt; s.y -= 20 * dt;
       if (s.t > s.life) sparkles.splice(i, 1);
     }
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      ripples[i].t += dt;
+      if (ripples[i].t > 0.6) ripples.splice(i, 1);
+    }
 
-    nextTip -= dt;
-    if (nextTip <= 0) { nextTip = 35 + Math.random() * 25; if (!paused) showToast(pick(TIPS)); }
+    if (started) {
+      nextTip -= dt;
+      if (nextTip <= 0) { nextTip = 35 + Math.random() * 25; if (!paused) showToast(pick(TIPS)); }
+    }
   }
 
-  // ---------- 绘制 ----------
+  // ---------- 预渲染（避免每帧创建渐变 / 阴影模糊 / 字体字符串） ----------
   function mainRadius() {
     return LAYOUT.base * (0.66 + 0.44 * size);
   }
-
-  function drawSky() {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    const k = mode === 'auto' ? 0.5 + 0.5 * Math.sin(time * 0.1) : 0;
-    g.addColorStop(0, '#ffd6e0');
-    g.addColorStop(0.45, k > 0.5 ? '#ffe4dc' : '#ffe6e2');
-    g.addColorStop(0.8, '#fff1df');
-    g.addColorStop(1, '#fff7e8');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-    // 柔光太阳
-    const sx = W * 0.82, sy = H * 0.16;
-    const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, Math.min(W, H) * 0.35);
-    sg.addColorStop(0, 'rgba(255,240,200,0.75)');
-    sg.addColorStop(1, 'rgba(255,240,200,0)');
-    ctx.fillStyle = sg;
-    ctx.fillRect(0, 0, W, H);
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
+    return c;
   }
 
-  // 云朵预渲染成小图（带阴影），每帧只贴图，省电又流畅
+  // 天空 + 柔光太阳：每次 resize 只画一次
+  let skyCanvas = null;
+  function buildSky() {
+    skyCanvas = makeCanvas(W * DPR, H * DPR);
+    const g = skyCanvas.getContext('2d');
+    g.scale(DPR, DPR);
+    const lg = g.createLinearGradient(0, 0, 0, H);
+    lg.addColorStop(0, '#ffd6e0');
+    lg.addColorStop(0.45, '#ffe5df');
+    lg.addColorStop(0.8, '#fff1df');
+    lg.addColorStop(1, '#fff7e8');
+    g.fillStyle = lg;
+    g.fillRect(0, 0, W, H);
+    const sx = W * 0.82, sy = Math.max(H * 0.16, SAFE.t + 70);
+    const sg = g.createRadialGradient(sx, sy, 0, sx, sy, Math.min(W, H) * 0.35);
+    sg.addColorStop(0, 'rgba(255,240,200,0.75)');
+    sg.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = sg;
+    g.fillRect(0, 0, W, H);
+  }
+
+  // 呼吸光晕贴图（与尺寸无关，只建一次）
+  const glowSprite = (() => {
+    const c = makeCanvas(256, 256), g = c.getContext('2d');
+    const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    rg.addColorStop(0, 'rgba(255,190,205,1)');
+    rg.addColorStop(0.227, 'rgba(255,190,205,1)');
+    rg.addColorStop(1, 'rgba(255,190,205,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
+    return c;
+  })();
+
+  // 云朵预渲染成小图（带阴影），每帧只贴图
   let cloudSprite = null, cloudSpriteDpr = 0;
   const CS = { ox: 100, oy: 70, w: 200, h: 120 };
   function getCloudSprite() {
-    const scale = DPR * 1.4; // 云最大放大 1.3 倍，预留清晰度
+    const scale = DPR * 1.4;
     if (cloudSprite && cloudSpriteDpr === scale) return cloudSprite;
-    const c = document.createElement('canvas');
-    c.width = Math.ceil(CS.w * scale); c.height = Math.ceil(CS.h * scale);
+    const c = makeCanvas(CS.w * scale, CS.h * scale);
     const g = c.getContext('2d');
     g.scale(scale, scale);
     g.translate(CS.ox, CS.oy);
@@ -689,21 +903,18 @@
   }
   function drawCloud(c) {
     const sp = getCloudSprite();
-    ctx.save();
     ctx.globalAlpha = c.a;
-    ctx.translate(c.x, c.y);
-    ctx.scale(c.s, c.s);
-    ctx.drawImage(sp, -CS.ox, -CS.oy, CS.w, CS.h);
-    ctx.restore();
+    ctx.drawImage(sp, c.x - CS.ox * c.s, c.y - CS.oy * c.s, CS.w * c.s, CS.h * c.s);
+    ctx.globalAlpha = 1;
   }
 
-  function balloonPath(r) {
+  function balloonPath(g, r) {
     // 稍微上宽下窄的气球形
-    ctx.beginPath();
-    ctx.moveTo(0, -r * 1.12);
-    ctx.bezierCurveTo(r * 1.05, -r * 1.12, r * 1.08, r * 0.35, 0, r * 1.02);
-    ctx.bezierCurveTo(-r * 1.08, r * 0.35, -r * 1.05, -r * 1.12, 0, -r * 1.12);
-    ctx.closePath();
+    g.beginPath();
+    g.moveTo(0, -r * 1.12);
+    g.bezierCurveTo(r * 1.05, -r * 1.12, r * 1.08, r * 0.35, 0, r * 1.02);
+    g.bezierCurveTo(-r * 1.08, r * 0.35, -r * 1.05, -r * 1.12, 0, -r * 1.12);
+    g.closePath();
   }
 
   function shade(hex, amt) {
@@ -715,16 +926,75 @@
     return `rgb(${r},${g},${b})`;
   }
 
-  function drawBalloon(x, y, r, color, faceKind, opts = {}) {
-    const sx = opts.sx || 1, sy = opts.sy || 1;
-    // 绳子
-    ctx.save();
+  // 气球身体（渐变 + 柔和阴影 + 结 + 高光）预渲染，按颜色和参考半径缓存
+  const spriteCache = new Map();
+  function getBalloonSprite(color, R) {
+    R = Math.max(10, Math.round(R));
+    const key = color + '|' + R;
+    let sp = spriteCache.get(key);
+    if (sp) return sp;
+    const pad = R * 0.55;
+    const w = 2 * 1.1 * R + 2 * pad, h = 2.28 * R + 2 * pad;
+    const ox = w / 2, oy = pad + 1.12 * R;
+    const c = makeCanvas(w * DPR, h * DPR);
+    const g = c.getContext('2d');
+    g.scale(DPR, DPR);
+    g.translate(ox, oy);
+    g.shadowColor = 'rgba(220,120,150,0.28)';
+    g.shadowBlur = R * 0.3 * DPR; g.shadowOffsetY = R * 0.08 * DPR;
+    const gr = g.createRadialGradient(-R * 0.35, -R * 0.5, R * 0.1, 0, 0, R * 1.25);
+    gr.addColorStop(0, shade(color, 45));
+    gr.addColorStop(0.6, color);
+    gr.addColorStop(1, shade(color, -25));
+    g.fillStyle = gr;
+    balloonPath(g, R);
+    g.fill();
+    g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+    g.fillStyle = shade(color, -30);
+    g.beginPath();
+    g.moveTo(-R * 0.1, R * 1.14); g.lineTo(R * 0.1, R * 1.14); g.lineTo(0, R * 0.98);
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.6)';
+    g.beginPath(); g.ellipse(-R * 0.45, -R * 0.55, R * 0.12, R * 0.24, -0.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(-R * 0.26, -R * 0.82, R * 0.05, 0, Math.PI * 2); g.fill();
+    sp = { c, ox, oy, w, h, R };
+    if (spriteCache.size > 24) spriteCache.clear();
+    spriteCache.set(key, sp);
+    return sp;
+  }
+
+  // 鼓励语标签预渲染（每个小气球只生成一次）
+  const LABEL_FS = 14;
+  const LABEL_FONT = `600 ${LABEL_FS}px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
+  function makeLabel(msg) {
+    const d = DPR;
+    const m = makeCanvas(1, 1).getContext('2d');
+    m.font = LABEL_FONT;
+    const tw = m.measureText(msg).width;
+    const bw = tw + 20, bh = LABEL_FS + 12, padx = 6, pady = 6;
+    const w = bw + padx * 2, h = bh + pady * 2 + 2;
+    const c = makeCanvas(w * d, h * d);
+    const g = c.getContext('2d');
+    g.scale(d, d);
+    g.fillStyle = 'rgba(255,252,247,0.95)';
+    g.shadowColor = 'rgba(220,130,155,0.25)'; g.shadowBlur = 6 * d; g.shadowOffsetY = 2 * d;
+    roundRect(g, padx, pady, bw, bh, bh / 2);
+    g.fill();
+    g.shadowColor = 'transparent';
+    g.fillStyle = '#b04a68';
+    g.font = LABEL_FONT;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(msg, w / 2, pady + bh / 2 + 0.5);
+    return { c, w, h, padx, pady };
+  }
+
+  function drawString(x, y, r, opts) {
     ctx.strokeStyle = 'rgba(190,120,140,0.6)';
     ctx.lineWidth = Math.max(1.2, r * 0.03);
     ctx.lineCap = 'round';
     ctx.beginPath();
     const sl = opts.stringLen || r * 1.6;
-    const by = y + r * 1.02 * sy + r * 0.12;
+    const by = y + r * 1.02 * (opts.sy || 1) + r * 0.12;
     ctx.moveTo(x, by);
     const segs = 4;
     for (let i = 1; i <= segs; i++) {
@@ -733,39 +1003,18 @@
       ctx.quadraticCurveTo(x + wx + (i % 2 ? 6 : -6), by + sl * (t - 0.5 / segs), x + wx, by + sl * t);
     }
     ctx.stroke();
-    ctx.restore();
+  }
 
+  function drawBalloon(x, y, r, color, faceKind, opts = {}, refR) {
+    const sx = opts.sx || 1, sy = opts.sy || 1;
+    drawString(x, y, r, opts);
+    const sp = getBalloonSprite(color, refR || r);
+    const k = r / sp.R;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(opts.rot || 0);
     ctx.scale(sx, sy);
-    // 阴影
-    ctx.shadowColor = 'rgba(220,120,150,0.28)';
-    ctx.shadowBlur = r * 0.3; ctx.shadowOffsetY = r * 0.08;
-    const g = ctx.createRadialGradient(-r * 0.35, -r * 0.5, r * 0.1, 0, 0, r * 1.25);
-    g.addColorStop(0, shade(color, 45));
-    g.addColorStop(0.6, color);
-    g.addColorStop(1, shade(color, -25));
-    ctx.fillStyle = g;
-    balloonPath(r);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    // 结
-    ctx.fillStyle = shade(color, -30);
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.1, r * 1.14);
-    ctx.lineTo(r * 0.1, r * 1.14);
-    ctx.lineTo(0, r * 0.98);
-    ctx.closePath();
-    ctx.fill();
-    // 高光
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.45, -r * 0.55, r * 0.12, r * 0.24, -0.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(-r * 0.26, -r * 0.82, r * 0.05, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.drawImage(sp.c, -sp.ox * k, -sp.oy * k, sp.w * k, sp.h * k);
     drawFace(r, faceKind, opts);
     ctx.restore();
   }
@@ -782,7 +1031,6 @@
     ctx.fillStyle = ink;
     const blink = opts.blink;
     if (kind === 'closed' || blink) {
-      // 闭眼 ^^ 弧
       ctx.beginPath(); ctx.arc(-ex, ey + r * 0.03, r * 0.09, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
       ctx.beginPath(); ctx.arc(ex, ey + r * 0.03, r * 0.09, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
     } else if (kind === 'sleepy') {
@@ -811,22 +1059,25 @@
   function drawRing(cx, cy, R, p, phase) {
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.lineWidth = Math.max(7, R * 0.05);
+    const lw = Math.max(7, R * 0.05);
+    ctx.lineWidth = lw;
     ctx.strokeStyle = 'rgba(255,255,255,0.55)';
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
     const col = phase === 'in' ? '#ff9fb6' : phase === 'hold' ? '#ffc98a' : '#a9d6f0';
+    const a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * Math.max(0.001, p);
+    // 用一圈更宽的半透明描边代替 shadowBlur 发光
     ctx.strokeStyle = col;
-    ctx.shadowColor = col; ctx.shadowBlur = 10;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, p));
-    ctx.stroke();
+    ctx.globalAlpha = 0.28; ctx.lineWidth = lw + 8;
+    ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.stroke();
     // 小圆点
-    const a = -Math.PI / 2 + Math.PI * 2 * p;
-    ctx.shadowBlur = 0;
+    const a = a0 + Math.PI * 2 * p;
+    const dx = cx + Math.cos(a) * R, dy = cy + Math.sin(a) * R;
     ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, ctx.lineWidth * 0.75, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(dx, dy, lw * 0.75, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, ctx.lineWidth * 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(dx, dy, lw * 0.4, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -838,30 +1089,30 @@
     ctx.closePath();
   }
 
-  function roundRect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
   }
 
+  const FACES = ['open', 'closed', 'sleepy'];
   function draw() {
-    drawSky();
+    ctx.drawImage(skyCanvas, 0, 0, W, H);
     clouds.forEach(drawCloud);
 
-    const cx = W / 2;
+    const cx = LAYOUT.cx;
     const cy = LAYOUT.cy;
     const r = mainRadius();
 
     // 呼吸光晕
-    const glow = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 2.2);
-    glow.addColorStop(0, `rgba(255,190,205,${0.25 + 0.25 * size})`);
-    glow.addColorStop(1, 'rgba(255,190,205,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
+    const gr = r * 2.2;
+    ctx.globalAlpha = 0.25 + 0.25 * size;
+    ctx.drawImage(glowSprite, cx - gr, cy - gr, gr * 2, gr * 2);
+    ctx.globalAlpha = 1;
 
     // 圆环
     const ringR = LAYOUT.base * 1.42;
@@ -871,7 +1122,8 @@
     drawRing(cx, cy, ringR, ringP, ringPhase);
 
     // 主气球
-    const bob = Math.sin(time * 1.4) * 5;
+    const motion = reduceMotion ? 0.4 : 1;
+    const bob = Math.sin(time * 1.4) * 5 * motion;
     const sq = Math.sin(time * 18) * squish;
     let face = 'open', mouth = 'smile';
     const ph = mode === 'auto' ? autoPhase : manualPhase;
@@ -881,63 +1133,66 @@
     const blink = (ph === 'idle' || ph === '') && (time % 4) < 0.14;
     const by0 = cy - r * 0.06 + bob;
     drawBalloon(cx, by0, r, '#ffa3ba', face, {
-      sx: 1 + sq, sy: 1 - sq, rot: Math.sin(time * 0.8) * 0.04,
+      sx: 1 + sq, sy: 1 - sq, rot: Math.sin(time * 0.8) * 0.04 * motion,
       mouth, blink, stringLen: Math.max(r * 0.3, Math.min(r * 1.5, cy + ringR * 0.97 - (by0 + r * 1.14)))
-    });
+    }, LAYOUT.base * 1.1);
 
     // 呼气时的小风
     if (ph === 'out' && size > 0.05) {
       ctx.save();
-      ctx.globalAlpha = 0.5 * Math.min(1, size * 2);
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
       for (let i = 0; i < 3; i++) {
         const t = (time * 0.8 + i / 3) % 1;
         const yy = by0 + r * 0.2 + (i - 1) * 10;
         const xx = cx + r * 0.25 + t * r * 0.9;
-        ctx.globalAlpha = 0.5 * (1 - t);
+        ctx.globalAlpha = 0.5 * (1 - t) * Math.min(1, size * 2);
         ctx.beginPath(); ctx.moveTo(xx, yy); ctx.quadraticCurveTo(xx + 10, yy - 6, xx + 22, yy); ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 闪光
-    sparkles.forEach(s => {
-      const k = 1 - s.t / s.life;
-      ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#fff6b8';
-      ctx.translate(s.x, s.y); ctx.rotate(s.t * 2);
-      const z = s.s * (0.5 + k);
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const a = i * Math.PI / 2;
-        ctx.lineTo(Math.cos(a) * z, Math.sin(a) * z);
-        ctx.lineTo(Math.cos(a + Math.PI / 4) * z * 0.35, Math.sin(a + Math.PI / 4) * z * 0.35);
+    // 触摸涟漪（每次触摸的即时反馈）
+    if (ripples.length) {
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      for (const rp of ripples) {
+        const k = rp.t / 0.6;
+        ctx.globalAlpha = 0.85 * (1 - k);
+        ctx.lineWidth = 3.5 * (1 - k) + 1;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, 12 + 38 * k, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.closePath(); ctx.fill(); ctx.restore();
-    });
+      ctx.restore();
+    }
 
-    // 飘走的小气球
+    // 闪光
+    if (sparkles.length) {
+      ctx.fillStyle = '#fff6b8';
+      sparkles.forEach(s => {
+        const k = 1 - s.t / s.life;
+        ctx.save(); ctx.globalAlpha = k;
+        ctx.translate(s.x, s.y); ctx.rotate(s.t * 2);
+        const z = s.s * (0.5 + k);
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2;
+          ctx.lineTo(Math.cos(a) * z, Math.sin(a) * z);
+          ctx.lineTo(Math.cos(a + Math.PI / 4) * z * 0.35, Math.sin(a + Math.PI / 4) * z * 0.35);
+        }
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      });
+    }
+
+    // 飘走的小气球 + 鼓励语
     floaters.forEach(f => {
       const x = f.x + f.bx;
       const appear = Math.min(1, (time - f.born) * 2.5);
       const rr = f.r * (0.4 + 0.6 * appear);
-      const faces = ['open', 'closed', 'sleepy'];
-      drawBalloon(x, f.y, rr, f.c, faces[f.face], { rot: f.bx * 0.006, stringLen: rr * 1.3, ph: f.ph, mouth: 'smile' });
-      // 鼓励语小标签
-      const fs = 13;
-      ctx.font = `600 ${fs}px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
-      const tw = ctx.measureText(f.msg).width;
+      drawBalloon(x, f.y, rr, f.c, FACES[f.face], { rot: f.bx * 0.006, stringLen: rr * 1.3, ph: f.ph, mouth: 'smile' }, 40);
+      const L = f.label;
       const ty = f.y + rr * 1.1 + rr * 1.3 + 8;
-      ctx.save();
       ctx.globalAlpha = appear;
-      ctx.fillStyle = 'rgba(255,252,247,0.92)';
-      ctx.shadowColor = 'rgba(220,130,155,0.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-      roundRect(x - tw / 2 - 9, ty, tw + 18, fs + 11, (fs + 11) / 2);
-      ctx.fill();
-      ctx.shadowColor = 'transparent';
-      ctx.fillStyle = '#c0607a';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(f.msg, x, ty + (fs + 11) / 2 + 0.5);
-      ctx.restore();
+      ctx.drawImage(L.c, x - L.w / 2, ty - L.pady, L.w, L.h);
+      ctx.globalAlpha = 1;
     });
 
     // 彩纸
@@ -970,13 +1225,16 @@
       padVol(0, 0.3);
     } else {
       last = performance.now();
+      if (actx && actx.state !== 'running') { try { actx.resume().catch(() => {}); } catch (e) {} }
     }
   });
+  window.addEventListener('blur', () => { if (holding && !spaceDown) { activePointer = null; startExhale(); } });
 
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+  window.addEventListener('resize', scheduleResize);
+  window.addEventListener('orientationchange', scheduleResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleResize);
   resize();
-  setTimeout(() => showToast('🌸 嗨～我是小气球，陪你一起慢慢呼吸吧'), 600);
+  renderCount();
   requestAnimationFrame(loop);
 })();
 </script>
