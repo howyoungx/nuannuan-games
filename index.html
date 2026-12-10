@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>暖暖小游戏屋 💗</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(160deg,#ffe3ec 0%,#fff1e0 55%,#ffeef6 100%);
+    color:#7a3e55;overflow-x:hidden;padding:28px 18px 40px;
+  }
+  .float{position:fixed;font-size:26px;opacity:.35;pointer-events:none;animation:up linear infinite}
+  @keyframes up{from{transform:translateY(110vh) rotate(0)}to{transform:translateY(-15vh) rotate(360deg)}}
+  header{text-align:center;margin-bottom:22px;position:relative;z-index:1}
+  h1{font-size:30px;letter-spacing:2px;color:#e0567f;text-shadow:0 3px 0 #fff}
+  .sub{margin-top:8px;font-size:15px;opacity:.85}
+  .hug{display:inline-block;margin-top:12px;background:#fff;border-radius:999px;padding:8px 16px;
+       box-shadow:0 4px 14px rgba(224,86,127,.15);font-size:14px;min-height:36px;transition:opacity .4s}
+  .grid{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;position:relative;z-index:1}
+  a.card{
+    display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;
+    background:rgba(255,255,255,.85);border-radius:24px;padding:18px;
+    box-shadow:0 8px 22px rgba(224,86,127,.14);transition:transform .2s,box-shadow .2s;
+    animation:pop .5s backwards;
+  }
+  a.card:hover,a.card:active{transform:translateY(-4px) scale(1.02);box-shadow:0 12px 28px rgba(224,86,127,.25)}
+  @keyframes pop{from{opacity:0;transform:scale(.8)}}
+  .icon{font-size:42px;width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:20px}
+  .t{font-size:18px;font-weight:700;color:#d94c76}
+  .d{font-size:13px;margin-top:4px;opacity:.8;line-height:1.45}
+  .tips{max-width:760px;margin:26px auto 0;background:rgba(255,255,255,.7);border-radius:20px;padding:16px 18px;font-size:13.5px;line-height:1.8;position:relative;z-index:1}
+  .tips b{color:#d94c76}
+  footer{text-align:center;margin-top:18px;font-size:12px;opacity:.6;position:relative;z-index:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌸 暖暖小游戏屋 🌸</h1>
+  <p class="sub">肚子不舒服的时候，来玩一会儿吧～</p>
+  <div class="hug" id="hug">抱抱你 🤗</div>
+</header>
+
+<div class="grid">
+  <a class="card" href="bubble.html" style="animation-delay:.05s">
+    <div class="icon" style="background:#ffd9e6">🫧</div>
+    <div><div class="t">捏捏泡泡纸</div><div class="d">啵啵啵～无限泡泡随便捏，手指划过全爆光</div></div>
+  </a>
+  <a class="card" href="monster.html" style="animation-delay:.12s">
+    <div class="icon" style="background:#ffe2cc">👾</div>
+    <div><div class="t">暴打疼痛小怪兽</div><div class="d">拿起热水袋锤子，把抽抽怪统统敲晕！</div></div>
+  </a>
+  <a class="card" href="breathe.html" style="animation-delay:.19s">
+    <div class="icon" style="background:#dff0ff">🎈</div>
+    <div><div class="t">呼吸小气球</div><div class="d">跟着气球慢慢呼吸，放松紧绷的小肚子</div></div>
+  </a>
+  <a class="card" href="catch.html" style="animation-delay:.26s">
+    <div class="icon" style="background:#fff0c9">🍵</div>
+    <div><div class="t">接住暖暖</div><div class="d">帮小猫接住红糖水和暖宝宝，躲开冰淇淋</div></div>
+  </a>
+  <a class="card" href="squishy.html" style="animation-delay:.33s">
+    <div class="icon" style="background:#e8f7dc">🍡</div>
+    <div><div class="t">揉揉软团子</div><div class="d">Q弹麻薯团子随便捏、随便拉，咕叽咕叽～</div></div>
+  </a>
+</div>
+
+<div class="tips">
+  💡 <b>小贴士</b>：喝点温水、用热水袋敷敷小肚子、蜷起来侧躺一会儿，都可能让你舒服一点。<br>
+  ⚠️ 如果疼得特别厉害、突然比平时痛很多，或者影响到日常生活，记得去看医生哦，不要硬扛 💗
+</div>
+<footer>做给辛苦的你 · 每一次都会过去的</footer>
+
+<script>
+  const words=["抱抱你 🤗","你已经很勇敢啦 💪","疼痛快快走开～ 🌈","今天也要对自己好一点 🍰","喝口温水吧 ☕","你值得被温柔对待 💗","过两天就好啦 🌷","辛苦啦，摸摸头 🫶"];
+  const hug=document.getElementById('hug');let i=0;
+  setInterval(()=>{hug.style.opacity=0;setTimeout(()=>{i=(i+1)%words.length;hug.textContent=words[i];hug.style.opacity=1},400)},3200);
+  const em=["💗","🌸","✨","🍓","🎀","☁️","🍑"];
+  for(let k=0;k<14;k++){const s=document.createElement('div');s.className='float';s.textContent=em[k%em.length];
+    s.style.left=(Math.random()*100)+'vw';s.style.animationDuration=(12+Math.random()*14)+'s';s.style.animationDelay=(-Math.random()*20)+'s';
+    document.body.appendChild(s);}
+</script>
+</body>
+</html>

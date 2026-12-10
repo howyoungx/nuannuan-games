@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>🎈 呼吸小气球</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #ffe9ec;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    color: #8a4b5c;
+    -webkit-user-select: none; user-select: none;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+  #game {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    touch-action: none; display: block; cursor: pointer;
+  }
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 0 12px;
+    pointer-events: none; z-index: 10;
+  }
+  .pill {
+    pointer-events: auto;
+    background: rgba(255, 250, 244, 0.88);
+    border: 2px solid #ffd3dc;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 15px; font-weight: 600; color: #c0607a;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(230, 140, 160, 0.22);
+    cursor: pointer;
+    transition: transform .15s ease;
+    touch-action: manipulation;
+  }
+  .pill:active { transform: scale(0.93); }
+  #mute { font-size: 19px; padding: 5px 11px; line-height: 1.2; }
+  .title {
+    position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%);
+    font-size: 17px; font-weight: 700; color: #c0607a;
+    pointer-events: none; z-index: 9; white-space: nowrap;
+    text-shadow: 0 2px 0 rgba(255,255,255,.7);
+  }
+  .hud {
+    position: fixed; top: calc(58px + env(safe-area-inset-top)); left: 0; right: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    pointer-events: none; z-index: 9;
+  }
+  .modes {
+    pointer-events: auto; display: flex; gap: 4px;
+    background: rgba(255,250,244,.85); border-radius: 999px; padding: 4px;
+    box-shadow: 0 4px 12px rgba(230,140,160,.2); border: 2px solid #ffe0e6;
+  }
+  .modes button {
+    border: none; background: transparent; color: #c98799;
+    font: inherit; font-size: 14px; font-weight: 600;
+    padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    transition: background .25s, color .25s, transform .15s;
+    touch-action: manipulation;
+  }
+  .modes button.on { background: linear-gradient(135deg, #ffb3c4, #ffc9a8); color: #fff; box-shadow: 0 2px 8px rgba(255,150,170,.4); }
+  .modes button:active { transform: scale(.94); }
+  .count {
+    font-size: 14px; color: #b86f84; background: rgba(255,255,255,.6);
+    padding: 4px 12px; border-radius: 999px;
+  }
+  .count b { color: #e2708e; font-size: 16px; }
+  .prompt {
+    position: fixed; left: 0; right: 0;
+    bottom: calc(18% + env(safe-area-inset-bottom));
+    text-align: center; pointer-events: none; z-index: 9;
+  }
+  #phase {
+    font-size: 30px; font-weight: 800; color: #e07493;
+    letter-spacing: 3px;
+    text-shadow: 0 3px 0 #fff, 0 6px 14px rgba(240,140,165,.35);
+    transition: opacity .4s;
+  }
+  #sub {
+    margin-top: 8px; font-size: 15px; color: #b77d8e; opacity: .95;
+  }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(6% + env(safe-area-inset-bottom));
+    transform: translate(-50%, 20px); opacity: 0;
+    background: rgba(255,250,244,.95); color: #b5687e;
+    border: 2px dashed #ffc7d3; border-radius: 18px;
+    padding: 9px 16px; font-size: 14px; width: max-content; max-width: 88vw; text-align: center; line-height: 1.5;
+    box-shadow: 0 6px 16px rgba(230,140,160,.22);
+    transition: opacity .6s, transform .6s; pointer-events: none; z-index: 11;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #celebrate {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 228, 233, 0.45);
+    z-index: 20; opacity: 0; pointer-events: none; transition: opacity .5s;
+    padding: 20px;
+  }
+  #celebrate.show { opacity: 1; pointer-events: auto; }
+  .card {
+    background: linear-gradient(180deg, #fffaf3, #ffeef1);
+    border-radius: 28px; padding: 26px 24px 22px; max-width: 340px; width: 100%;
+    text-align: center; border: 3px solid #ffd0db;
+    box-shadow: 0 14px 40px rgba(220,120,150,.3);
+    transform: scale(.7); transition: transform .5s cubic-bezier(.34,1.56,.64,1);
+  }
+  #celebrate.show .card { transform: scale(1); }
+  .card .big { font-size: 54px; animation: bob 1.8s ease-in-out infinite; display: inline-block; }
+  .card h2 { margin: 8px 0 6px; font-size: 22px; color: #e07493; }
+  .card p { margin: 6px 0 16px; font-size: 15px; line-height: 1.7; color: #a46a7b; }
+  .card button {
+    border: none; font: inherit; font-size: 16px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #ff9fb6, #ffbf94);
+    padding: 11px 26px; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 6px 14px rgba(255,140,160,.4);
+    touch-action: manipulation; transition: transform .15s;
+  }
+  .card button:active { transform: scale(.94); }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
+  @media (max-height: 560px) {
+    .title { display: none; }
+    .hud { top: calc(10px + env(safe-area-inset-top)); flex-direction: row; justify-content: center; gap: 6px; }
+    .modes button { font-size: 13px; padding: 5px 10px; }
+    .count { font-size: 12px; }
+    .count b { font-size: 14px; }
+    #phase { font-size: 22px; letter-spacing: 2px; }
+    #sub { font-size: 13px; margin-top: 4px; }
+    .prompt { bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .toast { bottom: auto; top: calc(58px + env(safe-area-inset-top)); }
+  }
+  @media (max-height: 560px) and (max-width: 600px) {
+    .hud { top: calc(56px + env(safe-area-inset-top)); }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="呼吸小气球游戏区域"></canvas>
+
+<div class="topbar">
+  <a class="pill" href="index.html">← 返回</a>
+  <button class="pill" id="mute" aria-label="静音切换">🔊</button>
+</div>
+<div class="title">🎈 呼吸小气球</div>
+
+<div class="hud">
+  <div class="modes">
+    <button id="mManual" class="on">🤲 按住呼吸</button>
+    <button id="mAuto">🌙 自动引导</button>
+  </div>
+  <div class="count">已完成 <b id="cnt">0</b> 次深呼吸 · 今日目标 5 次</div>
+</div>
+
+<div class="prompt">
+  <div id="phase">准备好啦～</div>
+  <div id="sub">按住屏幕吸气，松开慢慢呼气 🌸</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div id="celebrate">
+  <div class="card">
+    <div class="big">🎉</div>
+    <h2 id="celTitle">你做到啦！</h2>
+    <p id="celText"></p>
+    <button id="celBtn">再陪你呼吸一会儿 💗</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const phaseEl = $('phase'), subEl = $('sub'), cntEl = $('cnt'), toastEl = $('toast');
+
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    computeLayout();
+    initClouds();
+  }
+  // 根据 HUD 和底部文字的位置，计算气球区域，避免与文字重叠
+  const LAYOUT = { cy: 0, base: 60 };
+  function computeLayout() {
+    const hudEl = document.querySelector('.hud'), promptEl = document.querySelector('.prompt');
+    let top = H * 0.2, bot = H * 0.78;
+    try {
+      top = hudEl.getBoundingClientRect().bottom + 14;
+      bot = promptEl.getBoundingClientRect().top - 12;
+    } catch (_) {}
+    if (bot - top < 90) { top = H * 0.15; bot = H * 0.85; }
+    const avail = bot - top;
+    // 圆环半径 = base * 1.42，要完整放进可用区域
+    LAYOUT.base = Math.max(28, Math.min(W * 0.24, H * 0.2, 150, (avail / 2 - 10) / 1.42, (W / 2 - 14) / 1.42));
+    LAYOUT.cy = top + avail / 2;
+  }
+
+  // ---------- 文案 ----------
+  const CHEERS = [
+    '你超棒的！', '疼痛走开～', '抱抱你 🤗', '呼～好多啦', '肚肚乖乖哦',
+    '你真的很勇敢', '慢慢来就好', '我一直陪着你', '今天也辛苦啦', '放松放松～',
+    '软软的你最可爱', '吸进温柔 呼出疲惫', '给你一朵小花 🌷', '好好爱自己呀', '深呼吸真厉害！',
+    '烦恼飞走啦～', '你值得被温柔对待', '肩膀放松一下～', '暖暖的哦 ☀️', '摸摸头 ✨'
+  ];
+  const TIPS = [
+    '💡 记得喝点温水哦～', '💡 热敷小肚子会舒服一点', '💡 累了就躺一会儿，不用逞强',
+    '💡 把肩膀放下来，松一松下巴', '💡 穿暖和一点，别让肚肚着凉', '💡 想哭也没关系，我在这儿',
+    '💡 蜷成小虾米的姿势也许会舒服些', '💡 如果疼得厉害，记得告诉身边的人或看医生哦'
+  ];
+  const WARM = [
+    '五次深呼吸完成！你的身体正在被你温柔地照顾着，真的好棒 💗',
+    '你今天已经很努力了，疼痛只是暂时的，你值得所有的温柔 🌷',
+    '呼吸慢下来，心也软下来啦。不管多难受，我都在这里陪你 🤗',
+    '你把自己照顾得好好的！奖励你一个大大的抱抱和一杯热可可 ☕'
+  ];
+  const pick = a => a[(Math.random() * a.length) | 0];
+
+  // ---------- 音频 ----------
+  let actx = null, master = null, muted = false;
+  try { muted = localStorage.getItem('nuannuan-muted') === '1'; } catch (e) {}
+  $('mute').textContent = muted ? '🔇' : '🔊';
+  let pad = null;
+  function initAudio() {
+    if (actx) { if (actx.state === 'suspended') actx.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = muted ? 0 : 0.6;
+      master.connect(actx.destination);
+      buildPad();
+    } catch (e) { actx = null; }
+  }
+  function buildPad() {
+    const filt = actx.createBiquadFilter();
+    filt.type = 'lowpass'; filt.frequency.value = 900; filt.Q.value = 0.5;
+    const g = actx.createGain(); g.gain.value = 0;
+    filt.connect(g); g.connect(master);
+    const ratios = [1, 1.5, 2.0];
+    const vols = [0.5, 0.25, 0.12];
+    const oscs = ratios.map((r, i) => {
+      const o = actx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = 220 * r;
+      o.detune.value = (i - 1) * 4;
+      const og = actx.createGain(); og.gain.value = vols[i];
+      o.connect(og); og.connect(filt);
+      o.start();
+      return { o, r };
+    });
+    // 轻轻的颤音
+    const lfo = actx.createOscillator(); lfo.frequency.value = 0.25;
+    const lfoG = actx.createGain(); lfoG.gain.value = 3;
+    lfo.connect(lfoG); oscs.forEach(x => lfoG.connect(x.o.detune)); lfo.start();
+    pad = { g, oscs };
+  }
+  // 平滑设置 pad 的音高 & 音量
+  function padTo(freq, vol, time) {
+    if (!actx || !pad) return;
+    const t = actx.currentTime;
+    pad.oscs.forEach(({ o, r }) => {
+      o.frequency.cancelScheduledValues(t);
+      o.frequency.setValueAtTime(o.frequency.value, t);
+      o.frequency.linearRampToValueAtTime(freq * r, t + time);
+    });
+    pad.g.gain.cancelScheduledValues(t);
+    pad.g.gain.setValueAtTime(pad.g.gain.value, t);
+    pad.g.gain.linearRampToValueAtTime(vol, t + Math.max(0.3, time * 0.5));
+  }
+  function padVol(vol, time) {
+    if (!actx || !pad) return;
+    const t = actx.currentTime;
+    pad.g.gain.cancelScheduledValues(t);
+    pad.g.gain.setValueAtTime(pad.g.gain.value, t);
+    pad.g.gain.linearRampToValueAtTime(vol, t + time);
+  }
+  function chime(freqs, dur = 1.2, vol = 0.12) {
+    if (!actx) return;
+    const t = actx.currentTime;
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = actx.createGain();
+      const st = t + i * 0.09;
+      g.gain.setValueAtTime(0, st);
+      g.gain.linearRampToValueAtTime(vol, st + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+      o.connect(g); g.connect(master);
+      o.start(st); o.stop(st + dur + 0.05);
+    });
+  }
+  function popSound() {
+    if (!actx) return;
+    const t = actx.currentTime;
+    // 柔和的“啵”
+    const o = actx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(700, t);
+    o.frequency.exponentialRampToValueAtTime(180, t + 0.12);
+    const g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.2);
+    // 一点点空气声
+    const len = Math.floor(actx.sampleRate * 0.08);
+    const buf = actx.createBuffer(1, len, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const n = actx.createBufferSource(); n.buffer = buf;
+    const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 0.8;
+    const ng = actx.createGain(); ng.gain.value = 0.08;
+    n.connect(f); f.connect(ng); ng.connect(master); n.start(t);
+    setTimeout(() => chime([1320, 1760], 0.5, 0.05), 60);
+  }
+  $('mute').addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.currentTarget.blur();
+    muted = !muted;
+    $('mute').textContent = muted ? '🔇' : '🔊';
+    try { localStorage.setItem('nuannuan-muted', muted ? '1' : '0'); } catch (err) {}
+    if (window.BGM) BGM.setMuted(muted);
+    initAudio();
+    if (actx && master) {
+      const t = actx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(master.gain.value, t);
+      master.gain.linearRampToValueAtTime(muted ? 0 : 0.6, t + 0.2);
+    }
+  });
+
+  // ---------- 状态 ----------
+  let mode = 'manual'; // manual | auto
+  let size = 0;        // 0..1 气球大小
+  let holding = false;
+  let manualPhase = 'idle'; // idle | in | out
+  let pendingBreath = false;
+  let inhaleTime = 0;
+  let breaths = 0;
+  let celebrated = false;
+  let autoT = 0, autoPhase = '';
+  const AUTO = [ { k: 'in', d: 4 }, { k: 'hold', d: 4 }, { k: 'out', d: 6 } ];
+  const AUTO_TOTAL = 14;
+  let phaseProgress = 0; // 圆环进度
+  let squish = 0; // 弹性
+  let time = 0;
+  let paused = false; // 庆祝时
+
+  function setPrompt(p, s) {
+    if (phaseEl.textContent !== p) phaseEl.textContent = p;
+    if (s !== undefined && subEl.textContent !== s) subEl.textContent = s;
+  }
+
+  function setMode(m) {
+    if (m === mode) return;
+    mode = m;
+    activePointer = null; spaceDown = false; size = Math.min(size, 1);
+    $('mManual').classList.toggle('on', m === 'manual');
+    $('mAuto').classList.toggle('on', m === 'auto');
+    holding = false; pendingBreath = false; manualPhase = 'idle';
+    autoT = 0; autoPhase = '';
+    padVol(0, 0.8);
+    if (m === 'manual') setPrompt('准备好啦～', '按住屏幕吸气，松开慢慢呼气 🌸');
+    else setPrompt('跟着小气球', '吸气 4 秒 · 屏息 4 秒 · 呼气 6 秒 🌙');
+  }
+  $('mManual').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); initAudio(); setMode('manual'); });
+  $('mAuto').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); initAudio(); setMode('auto'); });
+
+  // ---------- 场景元素 ----------
+  let clouds = [];
+  function initClouds() {
+    const n = Math.max(4, Math.round(W / 220));
+    if (clouds.length === n) return;
+    clouds = [];
+    for (let i = 0; i < n; i++) {
+      clouds.push({
+        x: Math.random() * W,
+        y: H * (0.08 + Math.random() * 0.75),
+        s: 0.5 + Math.random() * 0.8,
+        v: 4 + Math.random() * 8,
+        a: 0.55 + Math.random() * 0.35
+      });
+    }
+  }
+  const COLORS = ['#ff9fb6', '#ffb88c', '#ffd77a', '#b9e3a8', '#a8d8f0', '#d4b8f0', '#ffaec9'];
+  const floaters = [];
+  const confetti = [];
+  const sparkles = [];
+
+  function releaseBalloon() {
+    const r = mainRadius();
+    floaters.push({
+      x: W / 2 + (Math.random() - 0.5) * 40,
+      y: LAYOUT.cy - r * 0.3,
+      r: Math.min(34, 22 + Math.random() * 10) * Math.min(1.2, Math.max(0.85, W / 420)),
+      vy: 28 + Math.random() * 14,
+      ph: Math.random() * Math.PI * 2,
+      sw: 14 + Math.random() * 16,
+      bx: 0,
+      c: pick(COLORS),
+      msg: pick(CHEERS),
+      born: time,
+      face: (Math.random() * 3) | 0
+    });
+    if (floaters.length > 18) floaters.shift();
+  }
+
+  function burst(x, y, n, colors) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 80 + Math.random() * 260;
+      confetti.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120,
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12,
+        w: 5 + Math.random() * 6, h: 3 + Math.random() * 4,
+        c: colors ? pick(colors) : pick(COLORS),
+        life: 1.6 + Math.random() * 1.2, t: 0,
+        shape: Math.random() < 0.3 ? 'heart' : (Math.random() < 0.5 ? 'circle' : 'rect')
+      });
+    }
+    if (confetti.length > 500) confetti.splice(0, confetti.length - 500);
+  }
+
+  function completeBreath() {
+    breaths++;
+    cntEl.textContent = breaths;
+    releaseBalloon();
+    chime([523.25, 659.25, 783.99], 1.4, 0.07);
+    for (let i = 0; i < 10; i++) sparkles.push({ x: W / 2 + (Math.random() - .5) * 120, y: LAYOUT.cy + (Math.random() - .5) * 120, t: 0, life: 1 + Math.random() * .6, s: 4 + Math.random() * 6 });
+    if (breaths === 5 && !celebrated) {
+      celebrated = true;
+      setTimeout(celebrate, 1200);
+    } else if (breaths > 5 && breaths % 5 === 0) {
+      showToast('又完成 5 次啦！' + pick(CHEERS) + ' 🎈');
+      burst(W / 2, H * 0.35, 40);
+    }
+  }
+
+  function celebrate() {
+    $('celText').textContent = pick(WARM);
+    $('celebrate').classList.add('show');
+    paused = true;
+    holding = false; pendingBreath = false; activePointer = null; spaceDown = false;
+    if (manualPhase === 'in') manualPhase = 'out';
+    padVol(0, 1);
+    chime([523.25, 659.25, 783.99, 1046.5], 2.2, 0.08);
+    for (let k = 0; k < 4; k++) setTimeout(() => burst(W * (0.2 + 0.2 * k), H * 0.3, 45), k * 180);
+  }
+  $('celBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    $('celebrate').classList.remove('show');
+    paused = false;
+    autoT = 0; autoPhase = '';
+    if (mode === 'manual') setPrompt('继续陪你～', '按住屏幕吸气，松开慢慢呼气 🌸');
+  });
+
+  let toastTimer = 0;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4200);
+  }
+  let nextTip = 18;
+
+  // ---------- 输入 ----------
+  let activePointer = null;
+  let lastAutoHint = -99;
+  function hitFloater(x, y) {
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      if (time - f.born < 1.6) continue; // 刚放飞时与主气球重叠，先不让它被戳
+      const fx = f.x + f.bx, fy = f.y;
+      const dx = x - fx, dy = (y - fy) * 0.85;
+      if (dx * dx + dy * dy < (f.r + 14) * (f.r + 14)) return i;
+    }
+    return -1;
+  }
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    initAudio();
+    if (paused) return;
+    const idx = hitFloater(e.clientX, e.clientY);
+    if (idx >= 0) {
+      const f = floaters[idx];
+      floaters.splice(idx, 1);
+      burst(f.x + f.bx, f.y, 36, [f.c, '#fff3b0', '#ffc7d6', '#c8ecff']);
+      popSound();
+      if (Math.random() < 0.5) showToast('啵！' + pick(CHEERS));
+      return;
+    }
+    if (mode === 'auto') {
+      squish = 0.1;
+      if (time - lastAutoHint > 6) { lastAutoHint = time; showToast('跟着圆环和小气球慢慢呼吸就好～ 戳戳飘走的小气球也可以哦 🎈'); }
+      return;
+    }
+    if (mode === 'manual' && activePointer === null) {
+      activePointer = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      startInhale();
+    }
+  });
+  function endPointer(e) {
+    if (e.pointerId !== activePointer) return;
+    activePointer = null;
+    if (mode === 'manual') startExhale();
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  // iOS Safari 有时只在 touchend/click 时才允许启动音频
+  document.addEventListener('touchend', initAudio, { passive: true });
+  document.addEventListener('click', initAudio);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('dblclick', e => e.preventDefault());
+
+  // 键盘空格也能用
+  let spaceDown = false;
+  window.addEventListener('keydown', e => {
+    if (e.code !== 'Space') return;
+    e.preventDefault();
+    if (e.repeat) return;
+    initAudio();
+    if (paused || mode !== 'manual') return;
+    spaceDown = true; startInhale();
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code !== 'Space') return;
+    e.preventDefault();
+    if (!spaceDown) return;
+    spaceDown = false;
+    if (mode === 'manual') startExhale();
+  });
+
+  let peakSize = 0;
+  function startInhale() {
+    // 如果上一口气已经呼出了一大半，就算完成一次，不必等气球完全瘪下去
+    if (manualPhase === 'out' && pendingBreath && peakSize - size > 0.45) {
+      completeBreath();
+    }
+    pendingBreath = false;
+    holding = true; manualPhase = 'in'; inhaleTime = 0;
+    squish = 0.12;
+    setPrompt('吸气…', '慢慢地，让空气装满小肚子 🌬️');
+    padTo(330, 0.16, Math.max(0.5, 4 * (1 - size)));
+  }
+  function startExhale() {
+    if (!holding) return;
+    holding = false; manualPhase = 'out';
+    if (inhaleTime > 1.2 && size > 0.35) { pendingBreath = true; peakSize = size; }
+    setPrompt('呼气…', '轻轻地，把不舒服都吹走～');
+    padTo(196, 0.12, Math.max(0.6, 6 * size));
+  }
+
+  // ---------- 更新 ----------
+  function update(dt) {
+    time += dt;
+    // 云
+    clouds.forEach(c => { c.x += c.v * dt; if (c.x - 120 * c.s > W) { c.x = -140 * c.s; c.y = H * (0.08 + Math.random() * 0.75); } });
+
+    if (!paused) {
+      if (mode === 'manual') {
+        if (holding) {
+          inhaleTime += dt;
+          size = Math.min(1, size + dt / 4);
+          phaseProgress = size;
+          if (size >= 1 && inhaleTime > 4.2) setPrompt('满满的啦～', '可以松开，慢慢呼气哦');
+        } else if (manualPhase === 'out') {
+          size = Math.max(0, size - dt / 6);
+          phaseProgress = size;
+          if (size <= 0.06) {
+            manualPhase = 'idle';
+            padVol(0, 1.2);
+            if (pendingBreath) {
+              pendingBreath = false;
+              completeBreath();
+              setPrompt(pick(CHEERS), '再按住屏幕，来一次深呼吸吧');
+            } else {
+              setPrompt('再慢一点点～', '按住久一些，让气球鼓鼓的');
+            }
+          }
+        } else {
+          size = Math.max(0, size - dt / 6);
+          phaseProgress = 0;
+        }
+      } else {
+        autoT += dt;
+        if (autoT >= AUTO_TOTAL) { autoT -= AUTO_TOTAL; completeBreath(); }
+        let t = autoT, ph = AUTO[0], pt = 0;
+        for (const p of AUTO) { if (t < p.d) { ph = p; pt = t / p.d; break; } t -= p.d; }
+        phaseProgress = pt;
+        const ease = x => 0.5 - 0.5 * Math.cos(Math.PI * x);
+        if (ph.k === 'in') size = ease(pt);
+        else if (ph.k === 'hold') size = 1;
+        else size = 1 - ease(pt);
+        if (autoPhase !== ph.k) {
+          autoPhase = ph.k;
+          squish = 0.08;
+          if (ph.k === 'in') { setPrompt('吸气…', '用鼻子慢慢吸，4 秒钟 🌬️'); padTo(220, 0.05, 0.05); padTo(330, 0.16, 4); }
+          else if (ph.k === 'hold') { setPrompt('屏住…', '轻轻停一下，感受暖暖的身体'); padTo(330, 0.11, 1.5); }
+          else { setPrompt('呼气…', '用嘴巴慢慢吐气，6 秒钟～'); padTo(196, 0.1, 6); setTimeout(() => { if (autoPhase === 'out') padVol(0, 2); }, 4200); }
+        }
+        const remain = Math.ceil(ph.d * (1 - pt));
+        const base = ph.k === 'in' ? '吸气…' : ph.k === 'hold' ? '屏住…' : '呼气…';
+        setPrompt(base + ' ' + remain);
+      }
+    }
+    squish *= Math.pow(0.02, dt);
+
+    // 飘走的小气球
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.y -= f.vy * dt;
+      f.bx = Math.sin(time * 0.9 + f.ph) * f.sw;
+      if (f.y < -f.r * 4 - 40) floaters.splice(i, 1);
+    }
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const p = confetti[i];
+      p.t += dt;
+      p.vy += 380 * dt; p.vx *= Math.pow(0.4, dt); p.vy *= Math.pow(0.6, dt);
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (p.t > p.life || p.y > H + 30) confetti.splice(i, 1);
+    }
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const s = sparkles[i]; s.t += dt; s.y -= 20 * dt;
+      if (s.t > s.life) sparkles.splice(i, 1);
+    }
+
+    nextTip -= dt;
+    if (nextTip <= 0) { nextTip = 35 + Math.random() * 25; if (!paused) showToast(pick(TIPS)); }
+  }
+
+  // ---------- 绘制 ----------
+  function mainRadius() {
+    return LAYOUT.base * (0.66 + 0.44 * size);
+  }
+
+  function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    const k = mode === 'auto' ? 0.5 + 0.5 * Math.sin(time * 0.1) : 0;
+    g.addColorStop(0, '#ffd6e0');
+    g.addColorStop(0.45, k > 0.5 ? '#ffe4dc' : '#ffe6e2');
+    g.addColorStop(0.8, '#fff1df');
+    g.addColorStop(1, '#fff7e8');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // 柔光太阳
+    const sx = W * 0.82, sy = H * 0.16;
+    const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, Math.min(W, H) * 0.35);
+    sg.addColorStop(0, 'rgba(255,240,200,0.75)');
+    sg.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 云朵预渲染成小图（带阴影），每帧只贴图，省电又流畅
+  let cloudSprite = null, cloudSpriteDpr = 0;
+  const CS = { ox: 100, oy: 70, w: 200, h: 120 };
+  function getCloudSprite() {
+    const scale = DPR * 1.4; // 云最大放大 1.3 倍，预留清晰度
+    if (cloudSprite && cloudSpriteDpr === scale) return cloudSprite;
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(CS.w * scale); c.height = Math.ceil(CS.h * scale);
+    const g = c.getContext('2d');
+    g.scale(scale, scale);
+    g.translate(CS.ox, CS.oy);
+    g.fillStyle = '#fffaf6';
+    g.shadowColor = 'rgba(240,170,185,0.25)';
+    g.shadowBlur = 12 * scale; g.shadowOffsetY = 4 * scale;
+    g.beginPath();
+    g.ellipse(0, 0, 60, 24, 0, 0, Math.PI * 2);
+    g.ellipse(-28, -10, 28, 22, 0, 0, Math.PI * 2);
+    g.ellipse(12, -22, 34, 28, 0, 0, Math.PI * 2);
+    g.ellipse(44, -6, 24, 20, 0, 0, Math.PI * 2);
+    g.fill();
+    cloudSprite = c; cloudSpriteDpr = scale;
+    return c;
+  }
+  function drawCloud(c) {
+    const sp = getCloudSprite();
+    ctx.save();
+    ctx.globalAlpha = c.a;
+    ctx.translate(c.x, c.y);
+    ctx.scale(c.s, c.s);
+    ctx.drawImage(sp, -CS.ox, -CS.oy, CS.w, CS.h);
+    ctx.restore();
+  }
+
+  function balloonPath(r) {
+    // 稍微上宽下窄的气球形
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 1.12);
+    ctx.bezierCurveTo(r * 1.05, -r * 1.12, r * 1.08, r * 0.35, 0, r * 1.02);
+    ctx.bezierCurveTo(-r * 1.08, r * 0.35, -r * 1.05, -r * 1.12, 0, -r * 1.12);
+    ctx.closePath();
+  }
+
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    r = Math.round(Math.min(255, Math.max(0, r + amt)));
+    g = Math.round(Math.min(255, Math.max(0, g + amt)));
+    b = Math.round(Math.min(255, Math.max(0, b + amt)));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function drawBalloon(x, y, r, color, faceKind, opts = {}) {
+    const sx = opts.sx || 1, sy = opts.sy || 1;
+    // 绳子
+    ctx.save();
+    ctx.strokeStyle = 'rgba(190,120,140,0.6)';
+    ctx.lineWidth = Math.max(1.2, r * 0.03);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const sl = opts.stringLen || r * 1.6;
+    const by = y + r * 1.02 * sy + r * 0.12;
+    ctx.moveTo(x, by);
+    const segs = 4;
+    for (let i = 1; i <= segs; i++) {
+      const t = i / segs;
+      const wx = Math.sin(time * 2 + t * 4 + (opts.ph || 0)) * r * 0.1 * t;
+      ctx.quadraticCurveTo(x + wx + (i % 2 ? 6 : -6), by + sl * (t - 0.5 / segs), x + wx, by + sl * t);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(opts.rot || 0);
+    ctx.scale(sx, sy);
+    // 阴影
+    ctx.shadowColor = 'rgba(220,120,150,0.28)';
+    ctx.shadowBlur = r * 0.3; ctx.shadowOffsetY = r * 0.08;
+    const g = ctx.createRadialGradient(-r * 0.35, -r * 0.5, r * 0.1, 0, 0, r * 1.25);
+    g.addColorStop(0, shade(color, 45));
+    g.addColorStop(0.6, color);
+    g.addColorStop(1, shade(color, -25));
+    ctx.fillStyle = g;
+    balloonPath(r);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    // 结
+    ctx.fillStyle = shade(color, -30);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.1, r * 1.14);
+    ctx.lineTo(r * 0.1, r * 1.14);
+    ctx.lineTo(0, r * 0.98);
+    ctx.closePath();
+    ctx.fill();
+    // 高光
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.45, -r * 0.55, r * 0.12, r * 0.24, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-r * 0.26, -r * 0.82, r * 0.05, 0, Math.PI * 2);
+    ctx.fill();
+    drawFace(r, faceKind, opts);
+    ctx.restore();
+  }
+
+  function drawFace(r, kind, opts) {
+    const ink = '#7a3b4c';
+    const ey = -r * 0.08, ex = r * 0.3;
+    ctx.strokeStyle = ink; ctx.fillStyle = ink;
+    ctx.lineWidth = Math.max(1.6, r * 0.055); ctx.lineCap = 'round';
+    // 腮红
+    ctx.fillStyle = 'rgba(255,110,140,0.35)';
+    ctx.beginPath(); ctx.ellipse(-ex - r * 0.08, ey + r * 0.22, r * 0.13, r * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex + r * 0.08, ey + r * 0.22, r * 0.13, r * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = ink;
+    const blink = opts.blink;
+    if (kind === 'closed' || blink) {
+      // 闭眼 ^^ 弧
+      ctx.beginPath(); ctx.arc(-ex, ey + r * 0.03, r * 0.09, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ex, ey + r * 0.03, r * 0.09, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    } else if (kind === 'sleepy') {
+      ctx.beginPath(); ctx.arc(-ex, ey - r * 0.02, r * 0.09, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ex, ey - r * 0.02, r * 0.09, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.ellipse(-ex, ey, r * 0.07, r * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(ex, ey, r * 0.07, r * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-ex + r * 0.025, ey - r * 0.03, r * 0.025, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex + r * 0.025, ey - r * 0.03, r * 0.025, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ink;
+    }
+    // 嘴
+    const my = ey + r * 0.24;
+    const m = opts.mouth || 'smile';
+    if (m === 'o') {
+      ctx.beginPath(); ctx.ellipse(0, my + r * 0.02, r * 0.07, r * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (m === 'blow') {
+      ctx.beginPath(); ctx.ellipse(0, my + r * 0.02, r * 0.045, r * 0.04, 0, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(0, my - r * 0.04, r * 0.1, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+    }
+  }
+
+  function drawRing(cx, cy, R, p, phase) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(7, R * 0.05);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    const col = phase === 'in' ? '#ff9fb6' : phase === 'hold' ? '#ffc98a' : '#a9d6f0';
+    ctx.strokeStyle = col;
+    ctx.shadowColor = col; ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, p));
+    ctx.stroke();
+    // 小圆点
+    const a = -Math.PI / 2 + Math.PI * 2 * p;
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, ctx.lineWidth * 0.75, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, ctx.lineWidth * 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function heartPath(s) {
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.3);
+    ctx.bezierCurveTo(-s, -s * 0.3, -s * 0.4, -s, 0, -s * 0.4);
+    ctx.bezierCurveTo(s * 0.4, -s, s, -s * 0.3, 0, s * 0.3);
+    ctx.closePath();
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function draw() {
+    drawSky();
+    clouds.forEach(drawCloud);
+
+    const cx = W / 2;
+    const cy = LAYOUT.cy;
+    const r = mainRadius();
+
+    // 呼吸光晕
+    const glow = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 2.2);
+    glow.addColorStop(0, `rgba(255,190,205,${0.25 + 0.25 * size})`);
+    glow.addColorStop(1, 'rgba(255,190,205,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // 圆环
+    const ringR = LAYOUT.base * 1.42;
+    let ringPhase = 'in', ringP = 0;
+    if (mode === 'auto') { ringPhase = autoPhase || 'in'; ringP = phaseProgress; }
+    else { ringPhase = manualPhase === 'out' ? 'out' : 'in'; ringP = size; }
+    drawRing(cx, cy, ringR, ringP, ringPhase);
+
+    // 主气球
+    const bob = Math.sin(time * 1.4) * 5;
+    const sq = Math.sin(time * 18) * squish;
+    let face = 'open', mouth = 'smile';
+    const ph = mode === 'auto' ? autoPhase : manualPhase;
+    if (ph === 'in') { face = 'open'; mouth = 'o'; }
+    else if (ph === 'hold') { face = 'closed'; mouth = 'smile'; }
+    else if (ph === 'out') { face = 'sleepy'; mouth = 'blow'; }
+    const blink = (ph === 'idle' || ph === '') && (time % 4) < 0.14;
+    const by0 = cy - r * 0.06 + bob;
+    drawBalloon(cx, by0, r, '#ffa3ba', face, {
+      sx: 1 + sq, sy: 1 - sq, rot: Math.sin(time * 0.8) * 0.04,
+      mouth, blink, stringLen: Math.max(r * 0.3, Math.min(r * 1.5, cy + ringR * 0.97 - (by0 + r * 1.14)))
+    });
+
+    // 呼气时的小风
+    if (ph === 'out' && size > 0.05) {
+      ctx.save();
+      ctx.globalAlpha = 0.5 * Math.min(1, size * 2);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const t = (time * 0.8 + i / 3) % 1;
+        const yy = by0 + r * 0.2 + (i - 1) * 10;
+        const xx = cx + r * 0.25 + t * r * 0.9;
+        ctx.globalAlpha = 0.5 * (1 - t);
+        ctx.beginPath(); ctx.moveTo(xx, yy); ctx.quadraticCurveTo(xx + 10, yy - 6, xx + 22, yy); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 闪光
+    sparkles.forEach(s => {
+      const k = 1 - s.t / s.life;
+      ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = '#fff6b8';
+      ctx.translate(s.x, s.y); ctx.rotate(s.t * 2);
+      const z = s.s * (0.5 + k);
+      ctx.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2;
+        ctx.lineTo(Math.cos(a) * z, Math.sin(a) * z);
+        ctx.lineTo(Math.cos(a + Math.PI / 4) * z * 0.35, Math.sin(a + Math.PI / 4) * z * 0.35);
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    });
+
+    // 飘走的小气球
+    floaters.forEach(f => {
+      const x = f.x + f.bx;
+      const appear = Math.min(1, (time - f.born) * 2.5);
+      const rr = f.r * (0.4 + 0.6 * appear);
+      const faces = ['open', 'closed', 'sleepy'];
+      drawBalloon(x, f.y, rr, f.c, faces[f.face], { rot: f.bx * 0.006, stringLen: rr * 1.3, ph: f.ph, mouth: 'smile' });
+      // 鼓励语小标签
+      const fs = 13;
+      ctx.font = `600 ${fs}px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif`;
+      const tw = ctx.measureText(f.msg).width;
+      const ty = f.y + rr * 1.1 + rr * 1.3 + 8;
+      ctx.save();
+      ctx.globalAlpha = appear;
+      ctx.fillStyle = 'rgba(255,252,247,0.92)';
+      ctx.shadowColor = 'rgba(220,130,155,0.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+      roundRect(x - tw / 2 - 9, ty, tw + 18, fs + 11, (fs + 11) / 2);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#c0607a';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(f.msg, x, ty + (fs + 11) / 2 + 0.5);
+      ctx.restore();
+    });
+
+    // 彩纸
+    confetti.forEach(p => {
+      const k = Math.min(1, (p.life - p.t) / 0.5);
+      ctx.save();
+      ctx.globalAlpha = k;
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.c;
+      if (p.shape === 'heart') { heartPath(p.w * 1.1); ctx.fill(); }
+      else if (p.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, p.h * 0.8, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.scale(1, Math.cos(p.t * 8)); ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); }
+      ctx.restore();
+    });
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (holding) startExhale();
+      activePointer = null; spaceDown = false;
+      padVol(0, 0.3);
+    } else {
+      last = performance.now();
+    }
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+  resize();
+  setTimeout(() => showToast('🌸 嗨～我是小气球，陪你一起慢慢呼吸吧'), 600);
+  requestAnimationFrame(loop);
+})();
+</script>
+<script src="bgm.js" data-mood="calm"></script>
+</body>
+</html>

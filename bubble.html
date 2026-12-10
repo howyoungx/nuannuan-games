@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffd6e0">
+<title>🫧 捏捏泡泡纸</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #fff4ec 0%, #ffe4ea 55%, #ffeedd 100%);
+    color: #8a4b5c;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  header {
+    position: relative; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 6px;
+    gap: 8px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.8);
+    border-radius: 999px; padding: 8px 14px;
+    box-shadow: 0 4px 12px rgba(230,140,160,0.22);
+    color: #b05a73; font-size: 15px; font-weight: 600;
+    text-decoration: none; border: none; cursor: pointer;
+    transition: transform .15s ease;
+  }
+  .pill:active { transform: scale(0.92); }
+  #muteBtn { width: 42px; height: 42px; padding: 0; justify-content: center; font-size: 20px; }
+  .center { text-align: center; flex: 1; min-width: 0; }
+  .title { font-size: 17px; font-weight: 700; color: #c2607d; letter-spacing: 1px; white-space: nowrap; }
+  .count {
+    margin-top: 3px; display: inline-block; white-space: nowrap; max-width: 100%;
+    font-size: 13px; color: #a8687a;
+    background: rgba(255,255,255,0.65); padding: 3px 12px; border-radius: 999px;
+  }
+  .count b { font-size: 17px; color: #e0577f; display: inline-block; }
+  .count b.bump { animation: bump .3s ease; }
+  @keyframes bump { 0%{transform:scale(1)} 40%{transform:scale(1.45)} 100%{transform:scale(1)} }
+
+  #stageWrap { position: relative; flex: 1 1 0; min-height: 0; padding: 6px 10px calc(10px + env(safe-area-inset-bottom)); }
+  #stage {
+    position: relative; width: 100%; height: 100%;
+    border-radius: 26px; overflow: hidden;
+    background: rgba(255,255,255,0.45);
+    box-shadow: 0 10px 30px rgba(230,140,160,0.25), inset 0 0 0 3px rgba(255,255,255,0.7);
+    touch-action: none;
+    cursor: pointer;
+  }
+  canvas { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+
+  #toast {
+    position: absolute; left: 50%; top: 18%;
+    transform: translate(-50%, 0) scale(0.6);
+    opacity: 0; pointer-events: none; z-index: 6;
+    background: rgba(255,255,255,0.93);
+    color: #d0577a; font-weight: 700; font-size: 18px;
+    padding: 12px 22px; border-radius: 22px;
+    box-shadow: 0 8px 24px rgba(220,120,150,0.3);
+    width: max-content; max-width: 88%; text-align: center; line-height: 1.45;
+    transition: opacity .25s ease, transform .35s cubic-bezier(.3,1.6,.5,1);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #toast.gold { background: linear-gradient(135deg,#fff7d6,#ffe39a); color: #c07a12; }
+
+  #tip {
+    position: absolute; left: 50%; bottom: 16px;
+    transform: translate(-50%, 20px); opacity: 0; z-index: 6; pointer-events: none;
+    background: rgba(255,250,244,0.95); color: #a0697a; font-size: 13px;
+    padding: 8px 16px; border-radius: 16px; width: max-content; max-width: 90%; text-align: center; line-height: 1.45;
+    box-shadow: 0 4px 14px rgba(220,150,160,0.25);
+    transition: opacity .4s ease, transform .4s ease;
+  }
+  #tip.show { opacity: 1; transform: translate(-50%, 0); }
+
+  #hint {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    z-index: 4; pointer-events: none; text-align: center;
+    background: rgba(255,255,255,0.88); padding: 16px 22px; border-radius: 24px;
+    box-shadow: 0 8px 24px rgba(220,120,150,0.25);
+    color: #b5617a; font-size: 15px; line-height: 1.7;
+    animation: floaty 2s ease-in-out infinite;
+    transition: opacity .5s ease;
+  }
+  #hint .big { font-size: 30px; }
+  #hint .ln { white-space: nowrap; }
+  #hint.hide { opacity: 0; }
+  @keyframes floaty { 0%,100%{ transform: translate(-50%,-50%) } 50%{ transform: translate(-50%,-56%) } }
+  @media (max-width: 360px) {
+    .pill { padding: 7px 10px; font-size: 14px; }
+    .title { font-size: 15px; letter-spacing: 0; }
+    .count { font-size: 12px; padding: 3px 9px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="pill" href="index.html">← 返回</a>
+    <div class="center">
+      <div class="title">🫧 捏捏泡泡纸</div>
+      <div class="count">已捏破 <b id="count">0</b> 个 · <span id="sheetName">草莓粉</span></div>
+    </div>
+    <button class="pill" id="muteBtn" aria-label="静音切换">🔊</button>
+  </header>
+  <div id="stageWrap">
+    <div id="stage">
+      <canvas id="cv"></canvas>
+      <div id="toast"></div>
+      <div id="tip"></div>
+      <div id="hint"><div class="big">👆🫧</div><div class="ln">点一点、划一划</div><div class="ln">把泡泡全部“啵”掉吧～</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- 数据 ----------
+  const THEMES = [
+    { name: '草莓粉', bg: '#ffeaf0', fill: [255, 158, 186], rim: [240, 110, 150], flat: [248, 196, 212] },
+    { name: '蜜桃',   bg: '#fff0e6', fill: [255, 182, 150], rim: [242, 140, 105], flat: [250, 210, 190] },
+    { name: '薄荷',   bg: '#eafaf3', fill: [140, 222, 196], rim: [90, 190, 160],  flat: [194, 236, 222] },
+    { name: '薰衣草', bg: '#f3eefe', fill: [196, 170, 245], rim: [156, 126, 220], flat: [222, 208, 248] }
+  ];
+  const CHEERS = [
+    '你超棒的！', '疼痛走开～', '抱抱你 🤗', '啵啵啵～好解压！', '手感满分 ✨',
+    '你今天也很努力啦 💕', '深呼吸，放轻松～', '捏捏更快乐 🫧', '我一直陪着你哦',
+    '疼疼飞走啦～ 🕊️', '你是最可爱的宝贝', '再来一个！好厉害', '舒服一点了吗？💗',
+    '慢慢来，不着急～', '乖乖，辛苦啦 🌷'
+  ];
+  const GOLD_CHEERS = [
+    '💛 发现金色爱心！你是幸运宝贝！',
+    '💛 金色爱心送给最勇敢的你～',
+    '💛 好运加倍，疼痛减半！',
+    '💛 闪闪发光的你，值得被温柔对待',
+    '💛 叮～今日份的爱已送达！'
+  ];
+  const TIPS = [
+    '🍵 记得喝点温水哦', '🔥 热敷小肚子会舒服一点', '🛌 累了就躺下歇一会儿吧',
+    '🧦 注意保暖，穿双暖暖的袜子～', '🍫 吃点喜欢的小零食也没关系哦',
+    '🌬️ 慢慢吸气……再慢慢呼气～', '💗 不舒服的话要好好照顾自己呀',
+    '🩺 疼得特别厉害记得找医生看看哦'
+  ];
+  const CLEAR_CHEERS = [
+    '🎉 一整张都捏完啦！太厉害了！', '🎊 全部啵光光～换一张新的！',
+    '🌸 好棒！奖励你一张新泡泡纸～', '✨ 满满成就感！继续捏捏吧'
+  ];
+  const pick = arr => arr[(Math.random() * arr.length) | 0];
+
+  // ---------- DOM ----------
+  const stage = document.getElementById('stage');
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const countEl = document.getElementById('count');
+  const sheetNameEl = document.getElementById('sheetName');
+  const toastEl = document.getElementById('toast');
+  const tipEl = document.getElementById('tip');
+  const hintEl = document.getElementById('hint');
+  const muteBtn = document.getElementById('muteBtn');
+
+  // ---------- 状态 ----------
+  let W = 0, H = 0, DPR = 1;
+  let bubbles = [];
+  let particles = [];
+  let confetti = [];
+  let floatTexts = [];
+  let themeIdx = 0;
+  let total = 0;
+  let remaining = 0;
+  let sheetState = 'play'; // play | clearing | entering
+  let sheetTimer = 0;
+  let enterT = 1, enterEnd = 1.6;
+  let shake = 0;
+  let muted = false;
+  let combo = 0, lastPopTime = 0;
+  let popsSinceCheer = 0, popsSinceTip = 0;
+  let hintShown = true;
+
+  try { const s = parseInt(localStorage.getItem('bubble_total') || '0', 10); if (s > 0) total = s; } catch (e) {}
+  try { muted = localStorage.getItem('nuannuan-muted') === '1'; } catch (e) {}
+  countEl.textContent = total;
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+
+  // ---------- 音频 ----------
+  let actx = null, master = null;
+  function initAudio() {
+    if (actx) { if (actx.state === 'suspended') actx.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = muted ? 0 : 0.5;
+      const comp = actx.createDynamicsCompressor();
+      master.connect(comp); comp.connect(actx.destination);
+    } catch (e) { actx = null; }
+  }
+  function playPop(golden) {
+    if (!actx || muted) return;
+    const t = actx.currentTime;
+    const base = 380 + Math.random() * 420 + Math.min(combo, 20) * 8;
+    // 主“啵”声：快速下滑的正弦
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(base * 1.6, t);
+    o.frequency.exponentialRampToValueAtTime(base * 0.55, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.35, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + 0.14);
+    // 一点点柔和的噪声“噗”
+    const len = Math.floor(actx.sampleRate * 0.04);
+    const buf = actx.createBuffer(1, len, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const n = actx.createBufferSource(); n.buffer = buf;
+    const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = base * 2.2; f.Q.value = 1.2;
+    const ng = actx.createGain(); ng.gain.value = 0.12;
+    n.connect(f); f.connect(ng); ng.connect(master);
+    n.start(t);
+    if (golden) playChime();
+  }
+  function playChime() {
+    if (!actx || muted) return;
+    const t = actx.currentTime + 0.05;
+    const notes = [784, 988, 1175, 1568];
+    notes.forEach((fr, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = fr;
+      const st = t + i * 0.09;
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.exponentialRampToValueAtTime(0.18, st + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 0.6);
+      o.connect(g); g.connect(master); o.start(st); o.stop(st + 0.65);
+    });
+  }
+  function playFanfare() {
+    if (!actx || muted) return;
+    const t = actx.currentTime;
+    const seq = [523, 659, 784, 1047, 784, 1047, 1319];
+    seq.forEach((fr, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = fr;
+      const st = t + i * 0.1;
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.exponentialRampToValueAtTime(0.16, st + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + (i === seq.length - 1 ? 0.9 : 0.3));
+      o.connect(g); g.connect(master); o.start(st); o.stop(st + 1);
+    });
+  }
+
+  muteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    try { localStorage.setItem('nuannuan-muted', muted ? '1' : '0'); } catch (err) {}
+    if (window.BGM) BGM.setMuted(muted);
+    initAudio();
+    if (master && actx) master.gain.setTargetAtTime(muted ? 0 : 0.5, actx.currentTime, 0.02);
+  });
+
+  // ---------- 布局 ----------
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    const nW = Math.max(1, r.width), nH = Math.max(1, r.height);
+    const nDPR = Math.min(window.devicePixelRatio || 1, 3);
+    if (nW === W && nH === H && nDPR === DPR && bubbles.length) return;
+    const sizeChanged = nW !== W || nH !== H || !bubbles.length;
+    W = nW; H = nH; DPR = nDPR;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (sizeChanged) layoutSheet(true);
+  }
+
+  function layoutSheet(keepState) {
+    const old = bubbles;
+    const target = Math.min(W, H) < 500 ? 54 : 64;
+    const pad = 10;
+    const usableW = W - pad * 2, usableH = H - pad * 2;
+    const cols = Math.max(3, Math.floor(usableW / target));
+    const cellW = usableW / cols;
+    const rowH = cellW * 0.9;
+    const rows = Math.max(3, Math.floor((usableH - cellW * 0.1) / rowH));
+    const r = cellW * 0.42;
+    const offY = pad + (usableH - (rows - 1) * rowH) / 2;
+    const list = [];
+    for (let j = 0; j < rows; j++) {
+      const odd = j % 2 === 1;
+      const n = odd ? cols - 1 : cols;
+      const offX = pad + cellW / 2 + (odd ? cellW / 2 : 0);
+      for (let i = 0; i < n; i++) {
+        list.push({
+          x: offX + i * cellW, y: offY + j * rowH, r: r,
+          popped: false, popT: 0, wob: 0, golden: false,
+          phase: Math.random() * Math.PI * 2, hover: 0, delay: (i + j) * 0.025,
+          face: Math.random() < 0.11
+        });
+      }
+    }
+    // 入场动画总时长随网格大小变化，保证大屏上最后一个泡泡也能完整弹出
+    const maxDelay = list.length ? list[list.length - 1].delay : 0;
+    enterEnd = maxDelay + 0.5;
+    if (keepState && old.length) {
+      // 尽量保留旧状态
+      for (let k = 0; k < list.length && k < old.length; k++) {
+        list[k].popped = old[k].popped; list[k].popT = old[k].popped ? 1 : 0;
+        list[k].golden = old[k].golden; list[k].face = old[k].face;
+        if (sheetState !== 'entering') list[k].delay = 0;
+      }
+    } else {
+      // 偶尔放入 0~2 个金色爱心
+      const goldCount = Math.random() < 0.55 ? (Math.random() < 0.25 ? 2 : 1) : 0;
+      for (let g = 0; g < goldCount; g++) { const gb = list[(Math.random() * list.length) | 0]; gb.golden = true; gb.face = false; }
+    }
+    bubbles = list;
+    remaining = bubbles.filter(b => !b.popped).length;
+    if (remaining === 0 && sheetState === 'play') startClear();
+  }
+
+  function appearOf(b) {
+    if (sheetState !== 'entering') return 1;
+    const t = Math.max(0, Math.min(1, (enterT - b.delay) / 0.45));
+    // 弹跳出现
+    return t <= 0 ? 0 : Math.max(0, 1 + Math.sin(t * Math.PI) * 0.15 * (1 - t) - (1 - t) * (1 - t) * (1 - t));
+  }
+
+  function newSheet() {
+    themeIdx = (themeIdx + 1) % THEMES.length;
+    sheetNameEl.textContent = THEMES[themeIdx].name;
+    layoutSheet(false);
+    sheetState = 'entering'; enterT = 0;
+  }
+
+  // ---------- 捏破 ----------
+  function popBubble(b, now) {
+    if (b.popped || sheetState === 'clearing') return;
+    b.popped = true; b.popT = 0;
+    remaining--;
+    total++;
+    countEl.textContent = total;
+    countEl.classList.remove('bump'); void countEl.offsetWidth; countEl.classList.add('bump');
+    try { localStorage.setItem('bubble_total', String(total)); } catch (e) {}
+
+    combo = (now - lastPopTime < 450) ? combo + 1 : 1;
+    lastPopTime = now;
+
+    initAudio();
+    playPop(b.golden);
+    shake = Math.min(shake + (b.golden ? 7 : 2.4), 9);
+
+    const th = THEMES[themeIdx];
+    const col = b.golden ? [255, 205, 80] : th.fill;
+    const n = b.golden ? 26 : 10;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (b.golden ? 2.5 : 1.6) + Math.random() * 3;
+      particles.push({
+        x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.6,
+        life: 1, size: 2 + Math.random() * (b.golden ? 4 : 3),
+        col: Math.random() < 0.3 ? [255, 255, 255] : col,
+        heart: b.golden && Math.random() < 0.5
+      });
+    }
+    // 小水圈
+    particles.push({ ring: true, x: b.x, y: b.y, r: b.r * 0.6, life: 1, col: col });
+
+    if (b.golden) {
+      showToast(pick(GOLD_CHEERS), true);
+      floatTexts.push({ x: b.x, y: b.y - b.r, text: '+爱心 💛', life: 1, gold: true });
+      popsSinceCheer = 0;
+    } else if (total % 100 === 0) {
+      showToast('🎈 已经捏破 ' + total + ' 个啦！好厉害～');
+      popsSinceCheer = 0;
+    } else {
+      popsSinceCheer++;
+      if (combo > 0 && combo % 15 === 0) {
+        floatTexts.push({ x: b.x, y: b.y - b.r, text: '连捏 ×' + combo + '！', life: 1 });
+      } else if (Math.random() < 0.07) {
+        floatTexts.push({ x: b.x, y: b.y - b.r, text: pick(['啵～', '噗～', '啪！', '啾～', '嘿嘿']), life: 1 });
+      }
+      if (popsSinceCheer > 22 + Math.random() * 18) {
+        showToast(pick(CHEERS));
+        popsSinceCheer = 0;
+      }
+    }
+    popsSinceTip++;
+    if (popsSinceTip > 70 + Math.random() * 50) { showTip(pick(TIPS)); popsSinceTip = 0; }
+
+    if (remaining <= 0) startClear();
+  }
+
+  function startClear() {
+    sheetState = 'clearing';
+    sheetTimer = 0;
+    playFanfare();
+    showToast(pick(CLEAR_CHEERS));
+    const colors = ['#ff9ebb', '#ffc48c', '#9fe2c8', '#c7adf5', '#ffe28a', '#ffffff'];
+    for (let i = 0; i < 140; i++) {
+      const fromLeft = i % 2 === 0;
+      confetti.push({
+        x: fromLeft ? -10 : W + 10, y: H * (0.55 + Math.random() * 0.4),
+        vx: (fromLeft ? 1 : -1) * (3 + Math.random() * 6), vy: -(6 + Math.random() * 8),
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
+        col: colors[(Math.random() * colors.length) | 0], life: 1,
+        shape: Math.random() < 0.25 ? 'heart' : (Math.random() < 0.5 ? 'rect' : 'circle')
+      });
+    }
+  }
+
+  // ---------- 提示 ----------
+  let toastTimer = 0, tipTimer = 0;
+  function showToast(text, gold) {
+    toastEl.textContent = text;
+    toastEl.classList.toggle('gold', !!gold);
+    toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), gold ? 2200 : 1600);
+  }
+  function showTip(text) {
+    tipEl.textContent = text;
+    tipEl.classList.add('show');
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => tipEl.classList.remove('show'), 3600);
+  }
+
+  // ---------- 输入 ----------
+  const pointers = new Map();
+  let hoverPos = null;
+  function localPos(e) {
+    const r = cv.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function hitAt(x, y, now) {
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      if (b.popped || appearOf(b) < 0.6) continue;
+      const dx = x - b.x, dy = y - b.y;
+      if (dx * dx + dy * dy <= (b.r * 1.05) * (b.r * 1.05)) { popBubble(b, now); return; }
+    }
+  }
+  function sweep(x0, y0, x1, y1, now) {
+    const dist = Math.hypot(x1 - x0, y1 - y0);
+    const step = Math.max(4, (bubbles[0] ? bubbles[0].r : 20) * 0.4);
+    const n = Math.max(1, Math.ceil(dist / step));
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      hitAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, now);
+    }
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    initAudio();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    const p = localPos(e);
+    pointers.set(e.pointerId, p);
+    if (hintShown) { hintShown = false; hintEl.classList.add('hide'); setTimeout(() => hintEl.remove(), 600); }
+    hitAt(p.x, p.y, performance.now());
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = localPos(e);
+    // 鼠标悬停高亮
+    if (e.pointerType === 'mouse') hoverPos = p;
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    e.preventDefault();
+    const evs = (typeof e.getCoalescedEvents === 'function') ? e.getCoalescedEvents() : [];
+    const now = performance.now();
+    let last = prev;
+    if (evs && evs.length > 1) {
+      for (const ce of evs) { const cp = localPos(ce); sweep(last.x, last.y, cp.x, cp.y, now); last = cp; }
+    } else {
+      sweep(last.x, last.y, p.x, p.y, now); last = p;
+    }
+    pointers.set(e.pointerId, last);
+  });
+  function endPointer(e) { pointers.delete(e.pointerId); }
+  cv.addEventListener('pointerup', endPointer);
+  cv.addEventListener('pointercancel', endPointer);
+  cv.addEventListener('lostpointercapture', endPointer);
+  // iOS Safari 有时只在 touchend/click 里允许解锁音频，这里再补一次
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, initAudio, { passive: true }));
+  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hoverPos = null; });
+
+
+  // 防止双击缩放 / 手势
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+  stage.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  stage.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------- 绘制 ----------
+  const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+
+  function heartPath(c, x, y, s) {
+    c.beginPath();
+    c.moveTo(x, y + s * 0.35);
+    c.bezierCurveTo(x - s * 1.0, y - s * 0.3, x - s * 0.5, y - s * 1.0, x, y - s * 0.45);
+    c.bezierCurveTo(x + s * 0.5, y - s * 1.0, x + s * 1.0, y - s * 0.3, x, y + s * 0.35);
+    c.closePath();
+  }
+
+  function drawBubble(b, th, time, appear) {
+    const { x, y } = b;
+    let r = b.r * appear;
+    if (r <= 0.5) return;
+    if (!b.popped) {
+      const breathe = 1 + Math.sin(time * 1.6 + b.phase) * 0.018;
+      let hv = 0;
+      if (hoverPos) {
+        const d = Math.hypot(hoverPos.x - x, hoverPos.y - y);
+        if (d < b.r) hv = 1;
+      }
+      b.hover += (hv - b.hover) * 0.25;
+      r *= breathe * (1 + b.hover * 0.06);
+
+      const fill = b.golden ? [255, 210, 100] : th.fill;
+      const rim = b.golden ? [235, 165, 40] : th.rim;
+      // 阴影
+      ctx.fillStyle = rgba(rim, 0.16);
+      ctx.beginPath(); ctx.ellipse(x + r * 0.08, y + r * 0.18, r, r * 0.95, 0, 0, Math.PI * 2); ctx.fill();
+      // 主体
+      const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      g.addColorStop(0, 'rgba(255,255,255,0.92)');
+      g.addColorStop(0.45, rgba(fill, b.golden ? 0.75 : 0.5));
+      g.addColorStop(1, rgba(fill, b.golden ? 0.95 : 0.78));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = rgba(rim, 0.45);
+      ctx.stroke();
+      // 高光
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.42, r * 0.22, r * 0.12, -0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x - r * 0.12, y - r * 0.6, r * 0.06, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.arc(x + r * 0.42, y + r * 0.42, r * 0.12, 0, Math.PI * 2); ctx.fill();
+      if (b.face) drawFace(x, y + r * 0.08, r, false, time + b.phase);
+      if (b.golden) {
+        const pulse = 1 + Math.sin(time * 4 + b.phase) * 0.08;
+        ctx.fillStyle = 'rgba(255,120,150,0.9)';
+        heartPath(ctx, x, y + r * 0.05, r * 0.42 * pulse); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.beginPath(); ctx.arc(x - r * 0.15, y - r * 0.1, r * 0.06, 0, Math.PI * 2); ctx.fill();
+        // 闪光
+        const sp = (Math.sin(time * 3 + b.phase) + 1) / 2;
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + sp * 0.6) + ')';
+        star(x + r * 0.62, y - r * 0.62, r * 0.16 * (0.6 + sp * 0.6));
+      }
+    } else {
+      // 被捏扁：压扁的椭圆 + 褶皱
+      b.popT = Math.min(1, b.popT + 0.12);
+      const t = b.popT;
+      const squash = t < 0.4 ? 1 - t * 1.6 : 0.36 + Math.sin((t - 0.4) * 12) * 0.05 * (1 - t);
+      const flat = b.golden ? [250, 225, 160] : th.flat;
+      ctx.fillStyle = rgba(flat, 0.55);
+      ctx.beginPath(); ctx.ellipse(x, y + r * 0.25, r * (1 + (1 - squash) * 0.12), r * Math.max(0.3, squash), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = rgba(b.golden ? [225, 170, 70] : th.rim, 0.28);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // 皱褶
+      ctx.beginPath();
+      ctx.moveTo(x - r * 0.5, y + r * 0.2);
+      ctx.quadraticCurveTo(x - r * 0.2, y + r * 0.05, x, y + r * 0.25);
+      ctx.quadraticCurveTo(x + r * 0.2, y + r * 0.45, x + r * 0.5, y + r * 0.25);
+      ctx.stroke();
+      if (b.face) drawFace(x, y + r * 0.22, r * 0.8, true, 0);
+    }
+  }
+
+  // 可爱小表情：未捏的眨眼微笑，捏扁后变成 >< 满足脸
+  function drawFace(x, y, r, squished, tt) {
+    const ex = r * 0.26, ey = y - r * 0.05;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(140,60,85,0.75)';
+    ctx.fillStyle = 'rgba(140,60,85,0.8)';
+    ctx.lineWidth = Math.max(1.2, r * 0.07);
+    if (squished) {
+      const s = r * 0.1;
+      ctx.beginPath();
+      ctx.moveTo(x - ex - s, ey - s * 0.8); ctx.lineTo(x - ex + s, ey); ctx.lineTo(x - ex - s, ey + s * 0.8);
+      ctx.moveTo(x + ex + s, ey - s * 0.8); ctx.lineTo(x + ex - s, ey); ctx.lineTo(x + ex + s, ey + s * 0.8);
+      ctx.stroke();
+    } else {
+      const blink = (tt % 4.2) < 0.14;
+      if (blink) {
+        ctx.beginPath();
+        ctx.moveTo(x - ex - r * 0.07, ey); ctx.lineTo(x - ex + r * 0.07, ey);
+        ctx.moveTo(x + ex - r * 0.07, ey); ctx.lineTo(x + ex + r * 0.07, ey);
+        ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(x - ex, ey, r * 0.07, 0, Math.PI * 2); ctx.moveTo(x + ex + r * 0.07, ey); ctx.arc(x + ex, ey, r * 0.07, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(x, y + r * 0.1, r * 0.1, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,110,140,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.45, y + r * 0.1, r * 0.12, r * 0.07, 0, 0, Math.PI * 2);
+    ctx.moveTo(x + r * 0.57, y + r * 0.1);
+    ctx.ellipse(x + r * 0.45, y + r * 0.1, r * 0.12, r * 0.07, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function star(x, y, s) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const rr = i % 2 === 0 ? s : s * 0.3;
+      ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    const k = dt * 60;
+    const time = now / 1000;
+    const th = THEMES[themeIdx];
+
+    // 状态切换
+    if (sheetState === 'clearing') {
+      sheetTimer += dt;
+      if (sheetTimer > 2.0) newSheet();
+    } else if (sheetState === 'entering') {
+      enterT += dt * 1.3;
+      if (enterT >= enterEnd) { enterT = enterEnd; sheetState = 'play'; }
+    }
+
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    // 背景
+    ctx.fillStyle = th.bg;
+    ctx.fillRect(0, 0, W, H);
+    // 小圆点纹理
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath();
+    for (let yy = 12, row = 0; yy < H; yy += 28, row++) for (let xx = (row % 2) * 14 + 8; xx < W; xx += 28) {
+      ctx.moveTo(xx + 1.6, yy); ctx.arc(xx, yy, 1.6, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    if (shake > 0.05) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      shake *= Math.pow(0.82, k);
+    } else shake = 0;
+
+    // 泡泡
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      drawBubble(b, th, time, appearOf(b));
+    }
+
+    // 粒子
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      if (p.ring) {
+        p.r += 1.8 * k; p.life -= 0.06 * k;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.strokeStyle = rgba(p.col, p.life * 0.6);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.stroke();
+        continue;
+      }
+      p.x += p.vx * k; p.y += p.vy * k; p.vy += 0.12 * k; p.vx *= Math.pow(0.97, k);
+      p.life -= 0.028 * k;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.fillStyle = rgba(p.col, p.life);
+      if (p.heart) { heartPath(ctx, p.x, p.y, p.size * 1.4); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.5 + p.life * 0.5), 0, Math.PI * 2); ctx.fill(); }
+    }
+
+    // 漂浮文字
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const f = floatTexts[i];
+      f.y -= 0.8 * k; f.life -= 0.018 * k;
+      if (f.life <= 0) { floatTexts.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.min(1, f.life * 1.5);
+      ctx.font = 'bold ' + (f.gold ? 18 : 15) + 'px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.gold ? '#e0a020' : '#e0577f';
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    // 彩纸（不受抖动影响）
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i];
+      c.x += c.vx * k; c.y += c.vy * k; c.vy += 0.22 * k; c.vx *= Math.pow(0.985, k);
+      c.rot += c.vr * k;
+      if (c.vy > 0) c.vy = Math.min(c.vy, 3.2);
+      if (c.y > H + 30) { confetti.splice(i, 1); continue; }
+      ctx.save();
+      ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+      ctx.fillStyle = c.col;
+      if (c.shape === 'heart') { heartPath(ctx, 0, 0, c.w * 0.8); ctx.fill(); }
+      else if (c.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, c.h * 0.6, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.fillRect(-c.w / 2, -c.h / 2 * Math.abs(Math.cos(c.rot * 2)), c.w, c.h * Math.abs(Math.cos(c.rot * 2)) + 0.5); }
+      ctx.restore();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- 启动 ----------
+  let resizeRaf = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(resize);
+  });
+  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+  sheetNameEl.textContent = THEMES[themeIdx].name;
+  resize();
+  sheetState = 'entering'; enterT = 0;
+  requestAnimationFrame((t) => { lastT = t; requestAnimationFrame(frame); });
+  setTimeout(() => showTip('🍵 记得喝点温水哦，我陪你捏泡泡～'), 2500);
+})();
+</script>
+<script src="bgm.js" data-mood="happy"></script>
+</body>
+</html>
